@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import EstadoBackend from "@/components/EstadoBackend";
-import ListaProductos from "@/components/ListaProductos";
+import SeccionProductos from "@/components/SeccionProductos";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -12,7 +12,7 @@ export default function Home() {
           <EstadoBackend />
         </Suspense>
         <h2>Productos</h2>
-        <ListaProductos />
+        <SeccionProductos />
       </main>
     </div>
   );

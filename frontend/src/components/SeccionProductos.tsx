@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { getProductos } from "@/services/api";
+import FormularioProducto from "./FormularioProducto";
 import type { Producto } from "@/types/producto";
-import styles from "./ListaProductos.module.css";
+import styles from "./SeccionProductos.module.css";
 
 const formatoPrecio = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -14,7 +15,7 @@ const formatoPrecio = new Intl.NumberFormat("es-AR", {
 type Estado = "oculta" | "cargando" | "visible" | "error";
 
 // Componente cliente: se ejecuta en el navegador y guarda estado con useState.
-export default function ListaProductos() {
+export default function SeccionProductos() {
   const [estado, setEstado] = useState<Estado>("oculta");
   const [productos, setProductos] = useState<Producto[]>([]);
 
@@ -33,8 +34,20 @@ export default function ListaProductos() {
     }
   }
 
+  // Si la lista está visible, el producto nuevo se agrega sin volver a pedirla.
+  // Si está oculta, se vuelve a pedir completa cuando se muestre.
+  function agregarProducto(producto: Producto) {
+    if (estado === "visible") {
+      setProductos([...productos, producto]);
+    }
+  }
+
   return (
     <section>
+      <h3>Agregar producto</h3>
+      <FormularioProducto onCreado={agregarProducto} />
+
+      <h3>Lista</h3>
       <button onClick={alternarLista} disabled={estado === "cargando"}>
         {estado === "visible" ? "Ocultar lista de productos" : "Ver lista de productos"}
       </button>

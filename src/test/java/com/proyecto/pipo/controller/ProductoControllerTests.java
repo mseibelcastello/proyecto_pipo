@@ -1,6 +1,7 @@
 package com.proyecto.pipo.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -8,10 +9,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
+// @Transactional: cada test deshace sus cambios en la base al terminar.
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class ProductoControllerTests {
 
 	@Autowired
@@ -24,6 +29,34 @@ class ProductoControllerTests {
 				.andExpect(jsonPath("$.length()").value(4))
 				.andExpect(jsonPath("$[0].nombre").value("Muzzarella"))
 				.andExpect(jsonPath("$[0].tipo").value("PIZZA"));
+	}
+
+	@Test
+	void creaUnProducto() throws Exception {
+		mockMvc.perform(post("/api/productos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"  Fugazzeta \",\"precio\":9500.50,\"tipo\":\"PIZZA\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.id").isNumber())
+				.andExpect(jsonPath("$.nombre").value("Fugazzeta"))
+				.andExpect(jsonPath("$.precio").value(9500.50));
+
+		mockMvc.perform(get("/api/productos"))
+				.andExpect(jsonPath("$.length()").value(5));
+	}
+
+	@Test
+	void rechazaDatosInvalidos() throws Exception {
+		mockMvc.perform(post("/api/productos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"  \",\"precio\":-5}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.nombre").value("El nombre es obligatorio"))
+				.andExpect(jsonPath("$.precio").value("El precio debe ser mayor a cero"))
+				.andExpect(jsonPath("$.tipo").value("El tipo es obligatorio"));
+
+		mockMvc.perform(get("/api/productos"))
+				.andExpect(jsonPath("$.length()").value(4));
 	}
 
 }

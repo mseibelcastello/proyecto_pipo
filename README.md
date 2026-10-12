@@ -21,6 +21,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 ## Dependencias
 
 - `spring-boot-starter-webmvc`: Spring MVC + Tomcat embebido, para exponer la API REST.
+- `spring-boot-starter-validation`: validaciones con anotaciones (`@NotBlank`, `@Positive`, etc.).
 - `spring-boot-starter-webmvc-test` (scope `test`): JUnit, Mockito, AssertJ y `MockMvc` para testear controllers.
 
 - `spring-boot-starter-data-jpa`: JPA + Hibernate para persistir entidades.
@@ -44,7 +45,7 @@ proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/)
 │   └── src/
 │       ├── app/                            # Rutas y layouts
-│       ├── components/                     # Componentes React (EstadoBackend, ListaProductos)
+│       ├── components/                     # Componentes React (EstadoBackend, SeccionProductos, FormularioProducto)
 │       ├── hooks/                          # Hooks personalizados
 │       ├── lib/                            # Utilidades
 │       ├── services/                       # Llamadas a la API (api.ts -> http://localhost:8080/api)
@@ -59,9 +60,12 @@ proyecto_pipo/
     │   │   ├── PipoApplication.java        # Clase principal (@SpringBootApplication)
     │   │   ├── controller/                 # C: endpoints REST (/api/**)
     │   │   │   ├── PingController.java     # GET /api/ping -> {"status":"ok"}
-    │   │   │   └── ProductoController.java # GET /api/productos
+    │   │   │   ├── ProductoController.java # GET y POST /api/productos
+    │   │   │   └── ManejadorErrores.java   # Errores de validación -> JSON {campo: mensaje}
     │   │   ├── service/
     │   │   │   └── ProductoService.java    # Lógica de negocio de productos
+    │   │   ├── dto/
+    │   │   │   └── ProductoRequest.java    # Datos del alta, con validaciones
     │   │   ├── repository/
     │   │   │   └── ProductoRepository.java # Acceso a la base (Spring Data JPA)
     │   │   ├── model/                      # M: entidades
@@ -155,6 +159,15 @@ En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 - `.gitattributes` normaliza los finales de línea de los scripts del wrapper.
 - Rama principal: `main`.
 
+## API de productos
+
+| Método | Ruta              | Descripción                                    |
+|--------|-------------------|------------------------------------------------|
+| GET    | `/api/productos`  | Lista todos los productos                      |
+| POST   | `/api/productos`  | Crea un producto. Devuelve `201` con el producto creado |
+
+Cuerpo del `POST`: `{"nombre": "Fugazzeta", "precio": 9500.50, "tipo": "PIZZA"}`. Validaciones: nombre obligatorio (máx. 100), precio mayor a cero con hasta 2 decimales, tipo `PIZZA` o `EMPANADA`. Si hay errores responde `400` con un mensaje por campo: `{"nombre": "El nombre es obligatorio"}`.
+
 ## Tabla `producto`
 
 Entidad `Producto` (se crea sola por Hibernate en `data/database.db`):
@@ -171,6 +184,6 @@ Para verla sin consola: en IntelliJ, pestaña *Database* > `+` > *Data Source* >
 ## Pendiente / notas
 
 - Los metadatos del `pom.xml` (`name`, `description`, `url`, `licenses`, `developers`, `scm`) están vacíos y conviene completarlos.
-- Alta, edición y baja de productos (hoy solo `GET /api/productos`); `DatosIniciales` es provisorio.
+- Edición y baja de productos (hoy hay `GET` y `POST /api/productos`); `DatosIniciales` es provisorio y se puede quitar ahora que existe el alta.
 - Definir las pantallas del front (hoy solo la lista de productos).
 - Generar los tipos de TypeScript del front automáticamente desde el backend (`springdoc-openapi` + `openapi-typescript`), en lugar de mantener `frontend/src/types/` a mano.
