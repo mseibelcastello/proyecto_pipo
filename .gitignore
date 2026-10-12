@@ -31,3 +31,40 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### IntelliJ / Eclipse output ###
+out/
+bin/
+!**/src/main/**/out/
+!**/src/test/**/out/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### Sistema operativo ###
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+
+### Logs ###
+*.log
+logs/
+
+### Secretos y configuración local ###
+.env
+.env.*
+*.pem
+*.key
+application-local.properties
+application-local.yml
+application-local.yaml
+application-secret*.properties
+application-secret*.yml
+
+### Maven ###
+dependency-reduced-pom.xml
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
