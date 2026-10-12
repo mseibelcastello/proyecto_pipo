@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { getProductos } from "@/services/api";
-import FormularioProducto from "./FormularioProducto";
+import { eliminarProducto, getProductos } from "@/services/api";
 import type { Producto } from "@/types/producto";
+import FormularioProducto from "./FormularioProducto";
 import styles from "./SeccionProductos.module.css";
 
 const formatoPrecio = new Intl.NumberFormat("es-AR", {
@@ -18,10 +18,15 @@ type Estado = "oculta" | "cargando" | "visible" | "error";
 export default function SeccionProductos() {
   const [estado, setEstado] = useState<Estado>("oculta");
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [editando, setEditando] = useState<Producto | null>(null);
+  const [confirmandoId, setConfirmandoId] = useState<number | null>(null);
+  const [errorBorrado, setErrorBorrado] = useState("");
 
   async function alternarLista() {
     if (estado === "visible") {
       setEstado("oculta");
+      setEditando(null);
+      setConfirmandoId(null);
       return;
     }
 
@@ -42,10 +47,45 @@ export default function SeccionProductos() {
     }
   }
 
+  function reemplazarProducto(producto: Producto) {
+    setProductos(productos.map((p) => (p.id === producto.id ? producto : p)));
+    setEditando(null);
+  }
+
+  async function borrar(id: number) {
+    setErrorBorrado("");
+    try {
+      await eliminarProducto(id);
+      setProductos(productos.filter((p) => p.id !== id));
+      if (editando?.id === id) {
+        setEditando(null);
+      }
+    } catch {
+      setErrorBorrado("No se pudo eliminar el producto. Probá de nuevo.");
+    } finally {
+      setConfirmandoId(null);
+    }
+  }
+
   return (
     <section>
-      <h3>Agregar producto</h3>
-      <FormularioProducto onCreado={agregarProducto} />
+      {editando ? (
+        <>
+          <h3>Editar producto</h3>
+          {/* key: al cambiar de producto el formulario se reinicia con sus datos */}
+          <FormularioProducto
+            key={editando.id}
+            producto={editando}
+            onGuardado={reemplazarProducto}
+            onCancelar={() => setEditando(null)}
+          />
+        </>
+      ) : (
+        <>
+          <h3>Agregar producto</h3>
+          <FormularioProducto key="nuevo" onGuardado={agregarProducto} />
+        </>
+      )}
 
       <h3>Lista</h3>
       <button onClick={alternarLista} disabled={estado === "cargando"}>
@@ -54,6 +94,7 @@ export default function SeccionProductos() {
 
       {estado === "cargando" && <p>Cargando productos...</p>}
       {estado === "error" && <p>No se pudieron cargar los productos.</p>}
+      {errorBorrado && <p role="alert">{errorBorrado}</p>}
       {estado === "visible" && productos.length === 0 && (
         <p>Todavía no hay productos cargados.</p>
       )}
@@ -64,6 +105,7 @@ export default function SeccionProductos() {
               <th>Nombre</th>
               <th>Tipo</th>
               <th className={styles.precio}>Precio</th>
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -72,6 +114,20 @@ export default function SeccionProductos() {
                 <td>{producto.nombre}</td>
                 <td>{producto.tipo === "PIZZA" ? "Pizza" : "Empanada"}</td>
                 <td className={styles.precio}>{formatoPrecio.format(producto.precio)}</td>
+                <td className={styles.acciones}>
+                  {confirmandoId === producto.id ? (
+                    <>
+                      ¿Eliminar?{" "}
+                      <button onClick={() => borrar(producto.id)}>Sí</button>{" "}
+                      <button onClick={() => setConfirmandoId(null)}>No</button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => setEditando(producto)}>Editar</button>{" "}
+                      <button onClick={() => setConfirmandoId(producto.id)}>Eliminar</button>
+                    </>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

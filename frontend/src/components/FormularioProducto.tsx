@@ -1,18 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { crearProducto, ErrorValidacion } from "@/services/api";
+import { actualizarProducto, crearProducto, ErrorValidacion } from "@/services/api";
 import type { Producto, TipoProducto } from "@/types/producto";
 import styles from "./FormularioProducto.module.css";
 
 type Props = {
-  onCreado: (producto: Producto) => void;
+  // Si se pasa un producto, el formulario edita ese producto; si no, crea uno nuevo.
+  producto?: Producto;
+  onGuardado: (producto: Producto) => void;
+  onCancelar?: () => void;
 };
 
-export default function FormularioProducto({ onCreado }: Props) {
-  const [nombre, setNombre] = useState("");
-  const [precio, setPrecio] = useState("");
-  const [tipo, setTipo] = useState<TipoProducto>("PIZZA");
+export default function FormularioProducto({ producto, onGuardado, onCancelar }: Props) {
+  const editando = producto !== undefined;
+  const [nombre, setNombre] = useState(producto?.nombre ?? "");
+  const [precio, setPrecio] = useState(producto ? String(producto.precio) : "");
+  const [tipo, setTipo] = useState<TipoProducto>(producto?.tipo ?? "PIZZA");
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -23,16 +27,22 @@ export default function FormularioProducto({ onCreado }: Props) {
     setMensaje("");
     setEnviando(true);
 
+    const datos = {
+      nombre,
+      precio: precio === "" ? null : Number(precio),
+      tipo,
+    };
+
     try {
-      const producto = await crearProducto({
-        nombre,
-        precio: precio === "" ? null : Number(precio),
-        tipo,
-      });
-      onCreado(producto);
-      setMensaje(`Producto "${producto.nombre}" creado`);
-      setNombre("");
-      setPrecio("");
+      const guardado = editando
+        ? await actualizarProducto(producto.id, datos)
+        : await crearProducto(datos);
+      onGuardado(guardado);
+      if (!editando) {
+        setMensaje(`Producto "${guardado.nombre}" creado`);
+        setNombre("");
+        setPrecio("");
+      }
     } catch (error) {
       if (error instanceof ErrorValidacion) {
         setErrores(error.errores);
@@ -74,9 +84,16 @@ export default function FormularioProducto({ onCreado }: Props) {
 
       {errores.general && <span className={styles.error}>{errores.general}</span>}
 
-      <button type="submit" disabled={enviando}>
-        {enviando ? "Guardando..." : "Agregar producto"}
-      </button>
+      <div className={styles.botones}>
+        <button type="submit" disabled={enviando}>
+          {enviando ? "Guardando..." : editando ? "Guardar cambios" : "Agregar producto"}
+        </button>
+        {editando && (
+          <button type="button" onClick={onCancelar} disabled={enviando}>
+            Cancelar
+          </button>
+        )}
+      </div>
 
       {mensaje && <p role="status">{mensaje}</p>}
     </form>
