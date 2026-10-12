@@ -72,6 +72,8 @@ export default function FormularioProducto({ onCreado }: Props) {
         {errores.tipo && <span className={styles.error}>{errores.tipo}</span>}
       </label>
 
+      {errores.general && <span className={styles.error}>{errores.general}</span>}
+
       <button type="submit" disabled={enviando}>
         {enviando ? "Guardando..." : "Agregar producto"}
       </button>

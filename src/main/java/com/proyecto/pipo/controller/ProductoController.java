@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.proyecto.pipo.dto.ProductoRequest;
-import com.proyecto.pipo.model.Producto;
+import com.proyecto.pipo.dto.ProductoResponse;
 import com.proyecto.pipo.service.ProductoService;
 
 import jakarta.validation.Valid;
@@ -25,13 +25,13 @@ public class ProductoController {
 	private final ProductoService service;
 
 	@GetMapping
-	public List<Producto> listar() {
+	public List<ProductoResponse> listar() {
 		return service.listar();
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public Producto crear(@Valid @RequestBody ProductoRequest datos) {
+	public ProductoResponse crear(@Valid @RequestBody ProductoRequest datos) {
 		return service.crear(datos);
 	}
 

@@ -1,7 +1,9 @@
 import type { NuevoProducto, Producto } from "@/types/producto";
 
-// URL base del backend Spring. Se puede cambiar con la variable de entorno NEXT_PUBLIC_API_URL (el prefijo NEXT_PUBLIC_ la hace visible también en el navegador).
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+// En el navegador se usan rutas relativas (/api/...): Next las reenvía al backend (ver next.config.ts).
+// En el servidor de Next no hay "mismo origen", así que se necesita la URL completa del backend.
+const API_URL =
+  typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : "";
 
 export type Ping = { status: string };
 
@@ -35,6 +37,19 @@ export class ErrorValidacion extends Error {
   }
 }
 
+// El backend responde 400 con {campo: mensaje}. Si el cuerpo no tiene esa forma, se usa un mensaje general.
+async function leerErrores(respuesta: Response): Promise<Record<string, string>> {
+  try {
+    const cuerpo = await respuesta.json();
+    if (cuerpo && typeof cuerpo === "object" && Object.values(cuerpo).every((v) => typeof v === "string")) {
+      return cuerpo;
+    }
+  } catch {
+    // El cuerpo no era JSON.
+  }
+  return { general: "Los datos enviados no son válidos" };
+}
+
 export async function crearProducto(datos: NuevoProducto): Promise<Producto> {
   const respuesta = await fetch(`${API_URL}/api/productos`, {
     method: "POST",
@@ -43,7 +58,7 @@ export async function crearProducto(datos: NuevoProducto): Promise<Producto> {
   });
 
   if (respuesta.status === 400) {
-    throw new ErrorValidacion(await respuesta.json());
+    throw new ErrorValidacion(await leerErrores(respuesta));
   }
   if (!respuesta.ok) {
     throw new Error(`El backend respondió ${respuesta.status}`);
