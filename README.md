@@ -44,12 +44,13 @@ proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/)
 │   └── src/
 │       ├── app/                            # Rutas y layouts
-│       ├── components/                     # Componentes React reutilizables
+│       ├── components/                     # Componentes React (EstadoBackend, ListaProductos)
 │       ├── hooks/                          # Hooks personalizados
 │       ├── lib/                            # Utilidades
-│       ├── services/                       # Llamadas a la API (http://localhost:8080/api)
-│       └── types/                          # Tipos TypeScript
+│       ├── services/                       # Llamadas a la API (api.ts -> http://localhost:8080/api)
+│       └── types/                          # Tipos TypeScript (producto.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
+├── dev.sh                                  # Levanta backend y front juntos
 ├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
 ├── pom.xml                                 # Configuración de Maven y dependencias
 └── src/
@@ -108,6 +109,16 @@ No hay configurados aún puertos personalizados, perfiles ni variables de entorn
 
 ## Cómo ejecutar
 
+### Todo junto (backend + front)
+
+```bash
+./dev.sh
+```
+
+Levanta el backend en `http://localhost:8080` y el front en `http://localhost:3000`, mostrando los logs de ambos con prefijo `[back]` / `[front]`. `Ctrl + C` apaga los dos. Usa Node de `nvm` si está instalado.
+
+### Por separado
+
 ```bash
 # Ejecutar la aplicación
 ./mvnw spring-boot:run
@@ -161,5 +172,5 @@ Para verla sin consola: en IntelliJ, pestaña *Database* > `+` > *Data Source* >
 
 - Los metadatos del `pom.xml` (`name`, `description`, `url`, `licenses`, `developers`, `scm`) están vacíos y conviene completarlos.
 - Alta, edición y baja de productos (hoy solo `GET /api/productos`); `DatosIniciales` es provisorio.
-- Mostrar los productos en el front.
-- Conectar el front con la API (`/api/ping`) y definir las pantallas.
+- Definir las pantallas del front (hoy solo la lista de productos).
+- Generar los tipos de TypeScript del front automáticamente desde el backend (`springdoc-openapi` + `openapi-typescript`), en lugar de mantener `frontend/src/types/` a mano.

@@ -1,0 +1,16 @@
+.tabla {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 600px;
+}
+
+.tabla th,
+.tabla td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #8884;
+}
+
+.tabla .precio {
+  text-align: right;
+}

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Levanta el backend (Spring, :8080) y el front (Next.js, :3000) juntos.
+# Ctrl+C apaga los dos.
+cd "$(dirname "$0")"
+
+# Usa Node de nvm si está disponible (el Node del sistema puede ser viejo).
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use --lts >/dev/null
+
+[ -d frontend/node_modules ] || (cd frontend && npm install)
+
+# Mata un proceso y todos sus descendientes.
+kill_tree() {
+	local hijo
+	for hijo in $(pgrep -P "$1" 2>/dev/null); do
+		kill_tree "$hijo"
+	done
+	kill -TERM "$1" 2>/dev/null
+}
+
+pids=()
+cleanup() {
+	trap - INT TERM EXIT
+	echo; echo "Apagando..."
+	for pid in "${pids[@]}"; do
+		kill_tree "$pid"
+	done
+	wait 2>/dev/null
+}
+trap cleanup INT TERM EXIT
+
+echo "Backend  -> http://localhost:8080"
+./mvnw -q spring-boot:run > >(sed -u 's/^/[back]  /') 2>&1 &
+pids+=($!)
+
+echo "Frontend -> http://localhost:3000"
+(cd frontend && exec npm run dev) > >(sed -u 's/^/[front] /') 2>&1 &
+pids+=($!)
+
+wait
