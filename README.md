@@ -64,7 +64,8 @@ proyecto_pipo/
     │   │   ├── service/
     │   │   │   └── ProductoService.java    # Lógica de negocio de productos
     │   │   ├── dto/
-    │   │   │   └── ProductoRequest.java    # Datos del alta, con validaciones
+    │   │   │   ├── ProductoRequest.java    # Entrada del alta, con validaciones
+    │   │   │   └── ProductoResponse.java   # Salida: qué campos expone la API
     │   │   ├── repository/
     │   │   │   └── ProductoRepository.java # Acceso a la base (Spring Data JPA)
     │   │   ├── model/                      # M: entidades
