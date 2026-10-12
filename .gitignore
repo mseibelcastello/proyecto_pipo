@@ -75,5 +75,9 @@ data/
 *.sqlite
 *.sqlite3
 
+### Logs (perfil prod) ###
+logs/
+*.log
+
 ### Estado local de herramientas de IA ###
 .claude-flow/
