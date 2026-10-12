@@ -11,20 +11,21 @@
 	<groupId>com.proyecto</groupId>
 	<artifactId>pipo</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
+	<name>Pipo</name>
+	<description>Fábrica de pizzas y empanadas</description>
+	<url>https://github.com/mseibelcastello/proyecto_pipo</url>
 	<developers>
-		<developer/>
+		<developer>
+			<name>Santiago</name>
+		</developer>
+		<developer>
+			<name>Micaela</name>
+		</developer>
 	</developers>
 	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
+		<connection>scm:git:git@github.com:mseibelcastello/proyecto_pipo.git</connection>
+		<developerConnection>scm:git:git@github.com:mseibelcastello/proyecto_pipo.git</developerConnection>
+		<url>https://github.com/mseibelcastello/proyecto_pipo</url>
 	</scm>
 	<properties>
 		<java.version>25</java.version>

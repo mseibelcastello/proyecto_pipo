@@ -74,3 +74,6 @@ data/
 *.db
 *.sqlite
 *.sqlite3
+
+### Estado local de herramientas de IA ###
+.claude-flow/
