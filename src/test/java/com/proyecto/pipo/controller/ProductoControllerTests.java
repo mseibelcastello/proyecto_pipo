@@ -5,6 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,6 +16,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.proyecto.pipo.model.Producto;
+import com.proyecto.pipo.model.TipoProducto;
+import com.proyecto.pipo.repository.ProductoRepository;
 
 // @Transactional: cada test deshace sus cambios en la base al terminar.
 @SpringBootTest
@@ -22,11 +30,22 @@ class ProductoControllerTests {
 	@Autowired
 	private MockMvc mockMvc;
 
+	@Autowired
+	private ProductoRepository repository;
+
+	// En el perfil "test" no se cargan datos de ejemplo: cada test parte de estos dos productos.
+	@BeforeEach
+	void datosDePrueba() {
+		repository.saveAll(List.of(
+				new Producto(null, "Muzzarella", new BigDecimal("9000"), TipoProducto.PIZZA),
+				new Producto(null, "Empanada de carne", new BigDecimal("1800"), TipoProducto.EMPANADA)));
+	}
+
 	@Test
-	void listaLosProductosIniciales() throws Exception {
+	void listaLosProductos() throws Exception {
 		mockMvc.perform(get("/api/productos"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(4))
+				.andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[0].nombre").value("Muzzarella"))
 				.andExpect(jsonPath("$[0].tipo").value("PIZZA"));
 	}
@@ -42,7 +61,7 @@ class ProductoControllerTests {
 				.andExpect(jsonPath("$.precio").value(9500.50));
 
 		mockMvc.perform(get("/api/productos"))
-				.andExpect(jsonPath("$.length()").value(5));
+				.andExpect(jsonPath("$.length()").value(3));
 	}
 
 	@Test
@@ -56,7 +75,7 @@ class ProductoControllerTests {
 				.andExpect(jsonPath("$.tipo").value("El tipo es obligatorio"));
 
 		mockMvc.perform(get("/api/productos"))
-				.andExpect(jsonPath("$.length()").value(4));
+				.andExpect(jsonPath("$.length()").value(2));
 	}
 
 	@Test
