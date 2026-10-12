@@ -26,6 +26,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 - `spring-boot-starter-data-jpa`: JPA + Hibernate para persistir entidades.
 - `sqlite-jdbc` (runtime): driver JDBC de SQLite.
 - `hibernate-community-dialects`: aporta `SQLiteDialect`, que Hibernate no trae en su núcleo.
+- `lombok` (solo compilación): genera getters, setters y constructores con anotaciones (`@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor`). Requiere el `annotationProcessorPaths` configurado en `maven-compiler-plugin` (JDK 23+ no procesa anotaciones por defecto) y queda excluido del JAR final.
 
 Plugins de build:
 
@@ -56,19 +57,29 @@ proyecto_pipo/
     │   ├── java/com/proyecto/pipo/
     │   │   ├── PipoApplication.java        # Clase principal (@SpringBootApplication)
     │   │   ├── controller/                 # C: endpoints REST (/api/**)
-    │   │   │   └── PingController.java     # GET /api/ping -> {"status":"ok"}
-    │   │   ├── service/                    # Lógica de negocio (pendiente)
-    │   │   ├── model/                      # M: entidades y DTOs (pendiente)
+    │   │   │   ├── PingController.java     # GET /api/ping -> {"status":"ok"}
+    │   │   │   └── ProductoController.java # GET /api/productos
+    │   │   ├── service/
+    │   │   │   └── ProductoService.java    # Lógica de negocio de productos
+    │   │   ├── repository/
+    │   │   │   └── ProductoRepository.java # Acceso a la base (Spring Data JPA)
+    │   │   ├── model/                      # M: entidades
+    │   │   │   ├── Producto.java           # id, nombre, precio, tipo (con Lombok)
+    │   │   │   └── TipoProducto.java       # PIZZA | EMPANADA
     │   │   └── config/
-    │   │       └── CorsConfig.java         # CORS para el front en React
+    │   │       ├── CorsConfig.java         # CORS para el front
+    │   │       └── DatosIniciales.java     # Carga 4 productos de ejemplo si la tabla está vacía
     │   └── resources/
     │       └── application.properties      # Configuración de la aplicación
     └── test/
         └── java/com/proyecto/pipo/
             ├── PipoApplicationTests.java   # Test de carga del contexto
             └── controller/
-                └── PingControllerTests.java
+                ├── PingControllerTests.java
+                └── ProductoControllerTests.java
 ```
+
+Los tests usan su propia base (`target/test.db`, definida en `src/test/resources/config/application.properties`) para no tocar `data/database.db`.
 
 ## Configuración de la aplicación
 
@@ -77,7 +88,7 @@ Archivo: `src/main/resources/application.properties`
 | Propiedad                 | Valor  | Descripción                  |
 |---------------------------|--------|------------------------------|
 | `spring.application.name` | `pipo` | Nombre de la aplicación      |
-| `pipo.cors.allowed-origins` | `http://localhost:3000` | Origen(es) del front React autorizados por CORS (Next.js) |
+| `pipo.cors.allowed-origins` | `http://localhost:3000,http://192.168.1.99:3000` | Origen(es) del front autorizados por CORS (Next.js), separados por coma |
 
 | `spring.datasource.url` | `jdbc:sqlite:data/database.db` | Archivo de la base (se crea solo en `data/`, relativo a donde se ejecuta la app) |
 | `spring.datasource.driver-class-name` | `org.sqlite.JDBC` | Driver de SQLite |
@@ -91,7 +102,7 @@ No hay configurados aún puertos personalizados, perfiles ni variables de entorn
 
 ## Arquitectura (MVC)
 
-- **Modelo** (`model/`, `service/`): sin entidades todavía.
+- **Modelo** (`model/`, `repository/`, `service/`): entidad `Producto` (nombre, precio, tipo PIZZA/EMPANADA) persistida en SQLite.
 - **Controlador** (`controller/`): API REST que devuelve JSON bajo `/api`.
 - **Vista**: front en Next.js (React) dentro de `frontend/`, como aplicación aparte que consume la API. El backend permite CORS desde `pipo.cors.allowed-origins`.
 
@@ -133,8 +144,22 @@ En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 - `.gitattributes` normaliza los finales de línea de los scripts del wrapper.
 - Rama principal: `main`.
 
+## Tabla `producto`
+
+Entidad `Producto` (se crea sola por Hibernate en `data/database.db`):
+
+| Columna  | Tipo            | Notas                                   |
+|----------|-----------------|-----------------------------------------|
+| `id`     | integer (PK)    | Autogenerado                            |
+| `nombre` | varchar(255)    |                                         |
+| `precio` | numeric(38,2)   | `BigDecimal` en Java                    |
+| `tipo`   | varchar(255)    | `PIZZA` o `EMPANADA` (check constraint) |
+
+Para verla sin consola: en IntelliJ, pestaña *Database* > `+` > *Data Source* > *SQLite* y elegir `data/database.db`; o con DB Browser for SQLite.
+
 ## Pendiente / notas
 
 - Los metadatos del `pom.xml` (`name`, `description`, `url`, `licenses`, `developers`, `scm`) están vacíos y conviene completarlos.
-- Definir las entidades (empezando por `Producto`).
+- Alta, edición y baja de productos (hoy solo `GET /api/productos`); `DatosIniciales` es provisorio.
+- Mostrar los productos en el front.
 - Conectar el front con la API (`/api/ping`) y definir las pantallas.
