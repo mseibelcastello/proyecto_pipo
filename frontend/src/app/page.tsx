@@ -12,9 +12,7 @@ export default function Home() {
           <EstadoBackend />
         </Suspense>
         <h2>Productos</h2>
-        <Suspense fallback={<p>Cargando productos...</p>}>
-          <ListaProductos />
-        </Suspense>
+        <ListaProductos />
       </main>
     </div>
   );

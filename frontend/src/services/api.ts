@@ -1,7 +1,7 @@
 import type { Producto } from "@/types/producto";
 
-// URL base del backend Spring. Se puede cambiar con la variable de entorno API_URL.
-const API_URL = process.env.API_URL ?? "http://localhost:8080";
+// URL base del backend Spring. Se puede cambiar con la variable de entorno NEXT_PUBLIC_API_URL (el prefijo NEXT_PUBLIC_ la hace visible también en el navegador).
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export type Ping = { status: string };
 
