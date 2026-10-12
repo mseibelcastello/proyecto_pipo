@@ -68,3 +68,9 @@ pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
 release.properties
+
+### Base de datos local (SQLite) ###
+data/
+*.db
+*.sqlite
+*.sqlite3
