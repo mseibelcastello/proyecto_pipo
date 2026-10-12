@@ -23,7 +23,6 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 - `spring-boot-starter-webmvc`: Spring MVC + Tomcat embebido, para exponer la API REST.
 - `spring-boot-starter-validation`: validaciones con anotaciones (`@NotBlank`, `@Positive`, etc.).
 - `spring-boot-starter-webmvc-test` (scope `test`): JUnit, Mockito, AssertJ y `MockMvc` para testear controllers.
-
 - `spring-boot-starter-data-jpa`: JPA + Hibernate para persistir entidades.
 - `sqlite-jdbc` (runtime): driver JDBC de SQLite.
 - `hibernate-community-dialects`: aporta `SQLiteDialect`, que Hibernate no trae en su núcleo.
@@ -48,7 +47,7 @@ proyecto_pipo/
 │       ├── components/                     # Componentes React (EstadoBackend, SeccionProductos, FormularioProducto)
 │       ├── hooks/                          # Hooks personalizados
 │       ├── lib/                            # Utilidades
-│       ├── services/                       # Llamadas a la API (api.ts -> http://localhost:8080/api)
+│       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
 │       └── types/                          # Tipos TypeScript (producto.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
 ├── dev.sh                                  # Levanta backend y front juntos
@@ -94,7 +93,6 @@ Archivo: `src/main/resources/application.properties`
 |---------------------------|--------|------------------------------|
 | `spring.application.name` | `pipo` | Nombre de la aplicación      |
 | `pipo.cors.allowed-origins` | `http://localhost:3000,http://192.168.1.99:3000` | Origen(es) del front autorizados por CORS (Next.js), separados por coma |
-
 | `spring.datasource.url` | `jdbc:sqlite:data/database.db` | Archivo de la base (se crea solo en `data/`, relativo a donde se ejecuta la app) |
 | `spring.datasource.driver-class-name` | `org.sqlite.JDBC` | Driver de SQLite |
 | `spring.jpa.database-platform` | `SQLiteDialect` | Dialecto de Hibernate para SQLite |
@@ -109,7 +107,7 @@ No hay configurados aún puertos personalizados, perfiles ni variables de entorn
 
 - **Modelo** (`model/`, `repository/`, `service/`): entidad `Producto` (nombre, precio, tipo PIZZA/EMPANADA) persistida en SQLite.
 - **Controlador** (`controller/`): API REST que devuelve JSON bajo `/api`.
-- **Vista**: front en Next.js (React) dentro de `frontend/`, como aplicación aparte que consume la API. El backend permite CORS desde `pipo.cors.allowed-origins`.
+- **Vista**: front en Next.js (React) dentro de `frontend/`, como aplicación aparte que consume la API. El navegador llama a `/api/...` en el propio Next.js, que reenvía el pedido al backend (`rewrites` en `frontend/next.config.ts`). Por eso el front funciona desde cualquier equipo de la red sin depender de `localhost` ni de CORS. El backend igual permite CORS desde `pipo.cors.allowed-origins` por si algún cliente llama directo al puerto 8080.
 
 ## Cómo ejecutar
 
@@ -151,6 +149,14 @@ npm run lint
 
 Levantar también el backend para que el front pueda consumir la API.
 
+**Variables del front**
+
+| Variable  | Por defecto             | Uso |
+|-----------|-------------------------|-----|
+| `API_URL` | `http://localhost:8080` | Dirección del backend vista desde el servidor de Next (proxy y componentes de servidor). Cambiarla si el backend corre en otra máquina. |
+
+**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (hoy: `192.168.1.99`).
+
 En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 
 ## Control de versiones
@@ -180,6 +186,10 @@ Entidad `Producto` (se crea sola por Hibernate en `data/database.db`):
 | `tipo`   | varchar(255)    | `PIZZA` o `EMPANADA` (check constraint) |
 
 Para verla sin consola: en IntelliJ, pestaña *Database* > `+` > *Data Source* > *SQLite* y elegir `data/database.db`; o con DB Browser for SQLite.
+
+## Precios y SQLite
+
+SQLite no tiene tipo decimal: la columna `precio` (`numeric`) guarda los valores con decimales como `real` (número de coma flotante binario). Comprobado: con las validaciones actuales (hasta 10 enteros y 2 decimales) los precios se guardan y se leen de vuelta sin cambios, pero **las operaciones hechas dentro de SQL** acumulan error, por ejemplo `sum(0.1 + 0.2)` da `0.30000000000000004` y no es igual a `0.3`. Mientras los totales se calculen en Java con `BigDecimal` no hay problema. Si se necesitan sumas o comparaciones exactas en SQL, hay que guardar el precio en centavos (entero) o migrar a PostgreSQL (`numeric` real).
 
 ## Pendiente / notas
 

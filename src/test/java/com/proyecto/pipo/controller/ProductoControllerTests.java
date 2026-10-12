@@ -59,4 +59,19 @@ class ProductoControllerTests {
 				.andExpect(jsonPath("$.length()").value(4));
 	}
 
+	@Test
+	void rechazaTipoInexistenteYJsonMalFormado() throws Exception {
+		mockMvc.perform(post("/api/productos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"x\",\"precio\":1,\"tipo\":\"PASTA\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.general").exists());
+
+		mockMvc.perform(post("/api/productos")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{esto no es json"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.general").exists());
+	}
+
 }
