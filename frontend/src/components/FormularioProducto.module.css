@@ -15,3 +15,8 @@
   color: #c0392b;
   font-size: 0.85rem;
 }
+
+.botones {
+  display: flex;
+  gap: 8px;
+}

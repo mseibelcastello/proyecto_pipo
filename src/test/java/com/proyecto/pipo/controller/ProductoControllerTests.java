@@ -1,7 +1,9 @@
 package com.proyecto.pipo.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -72,6 +74,46 @@ class ProductoControllerTests {
 				.content("{esto no es json"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.general").exists());
+	}
+
+	@Test
+	void actualizaUnProducto() throws Exception {
+		mockMvc.perform(put("/api/productos/1")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"Muzzarella especial\",\"precio\":9900,\"tipo\":\"PIZZA\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(1))
+				.andExpect(jsonPath("$.nombre").value("Muzzarella especial"))
+				.andExpect(jsonPath("$.precio").value(9900));
+
+		mockMvc.perform(get("/api/productos"))
+				.andExpect(jsonPath("$.length()").value(4))
+				.andExpect(jsonPath("$[0].nombre").value("Muzzarella especial"));
+	}
+
+	@Test
+	void noActualizaConDatosInvalidosNiSiNoExiste() throws Exception {
+		mockMvc.perform(put("/api/productos/1")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"\",\"precio\":0,\"tipo\":\"PIZZA\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.nombre").value("El nombre es obligatorio"));
+
+		mockMvc.perform(put("/api/productos/9999")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"x\",\"precio\":1,\"tipo\":\"PIZZA\"}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.general").exists());
+	}
+
+	@Test
+	void eliminaUnProducto() throws Exception {
+		mockMvc.perform(delete("/api/productos/1")).andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/productos"))
+				.andExpect(jsonPath("$.length()").value(3));
+
+		mockMvc.perform(delete("/api/productos/1")).andExpect(status().isNotFound());
 	}
 
 }

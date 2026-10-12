@@ -1,7 +1,7 @@
 .tabla {
   border-collapse: collapse;
   width: 100%;
-  max-width: 600px;
+  max-width: 720px;
 }
 
 .tabla th,
@@ -13,4 +13,8 @@
 
 .tabla .precio {
   text-align: right;
+}
+
+.tabla .acciones {
+  white-space: nowrap;
 }

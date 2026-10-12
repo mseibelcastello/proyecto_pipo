@@ -50,9 +50,10 @@ async function leerErrores(respuesta: Response): Promise<Record<string, string>>
   return { general: "Los datos enviados no son válidos" };
 }
 
-export async function crearProducto(datos: NuevoProducto): Promise<Producto> {
-  const respuesta = await fetch(`${API_URL}/api/productos`, {
-    method: "POST",
+// Envía un producto (alta o modificación) y traduce un 400 en ErrorValidacion.
+async function enviarProducto(url: string, method: "POST" | "PUT", datos: NuevoProducto): Promise<Producto> {
+  const respuesta = await fetch(url, {
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(datos),
   });
@@ -65,4 +66,20 @@ export async function crearProducto(datos: NuevoProducto): Promise<Producto> {
   }
 
   return respuesta.json();
+}
+
+export function crearProducto(datos: NuevoProducto): Promise<Producto> {
+  return enviarProducto(`${API_URL}/api/productos`, "POST", datos);
+}
+
+export function actualizarProducto(id: number, datos: NuevoProducto): Promise<Producto> {
+  return enviarProducto(`${API_URL}/api/productos/${id}`, "PUT", datos);
+}
+
+export async function eliminarProducto(id: number): Promise<void> {
+  const respuesta = await fetch(`${API_URL}/api/productos/${id}`, { method: "DELETE" });
+
+  if (!respuesta.ok) {
+    throw new Error(`El backend respondió ${respuesta.status}`);
+  }
 }

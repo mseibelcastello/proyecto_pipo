@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.proyecto.pipo.exception.ProductoNoEncontradoException;
+
 // Convierte los errores de validación en un JSON {campo: mensaje} que el front puede mostrar.
 @RestControllerAdvice
 public class ManejadorErrores {
@@ -28,6 +30,12 @@ public class ManejadorErrores {
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	public Map<String, String> cuerpoIlegible(HttpMessageNotReadableException ex) {
 		return Map.of("general", "El cuerpo de la petición no es válido. Revisá el formato y que el tipo sea PIZZA o EMPANADA");
+	}
+
+	@ExceptionHandler(ProductoNoEncontradoException.class)
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	public Map<String, String> noEncontrado(ProductoNoEncontradoException ex) {
+		return Map.of("general", ex.getMessage());
 	}
 
 }
