@@ -3,6 +3,7 @@ package com.proyecto.pipo.security;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -84,9 +85,17 @@ public class SecurityConfig {
 		return http.build();
 	}
 
+	// Rutas públicas que no deben mirar la cookie: si el navegador trae una vencida o inválida (la sesión
+	// venció, o el backend se reinició con otra clave), el filtro la rechazaría con 401 antes de llegar a la
+	// ruta, y el usuario no podría iniciar sesión de nuevo ni cerrarla.
+	private static final Set<String> RUTAS_QUE_IGNORAN_LA_COOKIE = Set.of("/api/auth/login", "/api/auth/logout");
+
 	// Lee el token de la cookie en vez del header Authorization.
 	private static BearerTokenResolver resolverDesdeCookie(String nombreCookie) {
 		return request -> {
+			if (RUTAS_QUE_IGNORAN_LA_COOKIE.contains(request.getRequestURI())) {
+				return null;
+			}
 			Cookie[] cookies = request.getCookies();
 			if (cookies == null) {
 				return null;
