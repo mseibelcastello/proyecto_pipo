@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Aviso from "@/components/ui/Aviso";
+import Boton from "@/components/ui/Boton";
+import CampoSelect from "@/components/ui/CampoSelect";
+import CampoTexto from "@/components/ui/CampoTexto";
+import { OPCIONES_TIPO } from "@/lib/tipos";
 import { actualizarProducto, crearProducto, ErrorValidacion } from "@/services/api";
 import type { Producto, TipoProducto } from "@/types/producto";
-import styles from "./FormularioProducto.module.css";
 
 type Props = {
   // Si se pasa un producto, el formulario edita ese producto; si no, crea uno nuevo.
@@ -12,19 +16,21 @@ type Props = {
   onCancelar?: () => void;
 };
 
+type Mensaje = { variante: "ok" | "error"; texto: string };
+
 export default function FormularioProducto({ producto, onGuardado, onCancelar }: Props) {
   const editando = producto !== undefined;
   const [nombre, setNombre] = useState(producto?.nombre ?? "");
   const [precio, setPrecio] = useState(producto ? String(producto.precio) : "");
   const [tipo, setTipo] = useState<TipoProducto>(producto?.tipo ?? "PIZZA");
   const [errores, setErrores] = useState<Record<string, string>>({});
-  const [mensaje, setMensaje] = useState("");
+  const [mensaje, setMensaje] = useState<Mensaje | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function enviar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault(); // evita que el navegador recargue la página
     setErrores({});
-    setMensaje("");
+    setMensaje(null);
     setEnviando(true);
 
     const datos = {
@@ -39,7 +45,7 @@ export default function FormularioProducto({ producto, onGuardado, onCancelar }:
         : await crearProducto(datos);
       onGuardado(guardado);
       if (!editando) {
-        setMensaje(`Producto "${guardado.nombre}" creado`);
+        setMensaje({ variante: "ok", texto: `Producto "${guardado.nombre}" creado` });
         setNombre("");
         setPrecio("");
       }
@@ -47,55 +53,63 @@ export default function FormularioProducto({ producto, onGuardado, onCancelar }:
       if (error instanceof ErrorValidacion) {
         setErrores(error.errores);
       } else {
-        setMensaje("No se pudo guardar el producto. ¿Está corriendo el backend?");
+        setMensaje({
+          variante: "error",
+          texto: "No se pudo guardar el producto. ¿Está corriendo el backend?",
+        });
       }
     } finally {
       setEnviando(false);
     }
   }
 
+  const idBase = editando ? `producto-${producto.id}` : "producto-nuevo";
+
   return (
-    <form onSubmit={enviar} className={styles.formulario}>
-      <label>
-        Nombre
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
-        {errores.nombre && <span className={styles.error}>{errores.nombre}</span>}
-      </label>
+    <form onSubmit={enviar} noValidate>
+      <CampoTexto
+        id={`${idBase}-nombre`}
+        etiqueta="Nombre"
+        valor={nombre}
+        onCambio={setNombre}
+        error={errores.nombre}
+      />
+      <CampoTexto
+        id={`${idBase}-precio`}
+        etiqueta="Precio en pesos"
+        tipo="number"
+        paso="0.01"
+        valor={precio}
+        onCambio={setPrecio}
+        error={errores.precio}
+      />
+      <CampoSelect
+        id={`${idBase}-tipo`}
+        etiqueta="Tipo"
+        valor={tipo}
+        opciones={OPCIONES_TIPO}
+        onCambio={setTipo}
+        error={errores.tipo}
+      />
 
-      <label>
-        Precio
-        <input
-          type="number"
-          step="0.01"
-          value={precio}
-          onChange={(e) => setPrecio(e.target.value)}
-        />
-        {errores.precio && <span className={styles.error}>{errores.precio}</span>}
-      </label>
+      {errores.general && <Aviso variante="error">{errores.general}</Aviso>}
 
-      <label>
-        Tipo
-        <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoProducto)}>
-          <option value="PIZZA">Pizza</option>
-          <option value="EMPANADA">Empanada</option>
-        </select>
-        {errores.tipo && <span className={styles.error}>{errores.tipo}</span>}
-      </label>
-
-      {errores.general && <span className={styles.error}>{errores.general}</span>}
-
-      <div className={styles.botones}>
-        <button type="submit" disabled={enviando}>
+      <div className="acciones-formulario">
+        <Boton type="submit" icono={editando ? "save" : "add"} disabled={enviando}>
           {enviando ? "Guardando..." : editando ? "Guardar cambios" : "Agregar producto"}
-        </button>
+        </Boton>
         {editando && (
-          <button type="button" onClick={onCancelar} disabled={enviando}>
+          <Boton variante="secundario" onClick={onCancelar} disabled={enviando}>
             Cancelar
-          </button>
+          </Boton>
         )}
       </div>
 
-      {mensaje && <p role="status">{mensaje}</p>}
+      {mensaje && (
+        <Aviso variante={mensaje.variante} rol="status">
+          {mensaje.texto}
+        </Aviso>
+      )}
     </form>
   );
 }
