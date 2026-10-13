@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "materialize-css/dist/css/materialize.min.css";
 import "material-icons/iconfont/material-icons.css";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/figtree";

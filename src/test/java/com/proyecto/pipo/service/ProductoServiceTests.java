@@ -14,6 +14,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -81,6 +83,39 @@ class ProductoServiceTests {
 		assertThat(guardado.getValue().getNombre()).isEqualTo("Fugazzeta");
 		assertThat(respuesta).isEqualTo(
 				new ProductoResponse(7L, "Fugazzeta", new BigDecimal("9500.50"), TipoProducto.PIZZA));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "Fugazzeta", "  Fugazzeta", "Fugazzeta  ", "\t Fugazzeta \n" })
+	void crearRecortaEspaciosTabulacionesYSaltosDeLinea(String nombreCrudo) {
+		when(repository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		ProductoResponse respuesta = service.crear(request(nombreCrudo, "9500", TipoProducto.PIZZA));
+
+		assertThat(respuesta.nombre()).isEqualTo("Fugazzeta");
+	}
+
+	@Test
+	void actualizarRecortaElNombre() {
+		Producto existente = new Producto(1L, "Muzzarella", new BigDecimal("9000"), TipoProducto.PIZZA);
+		when(repository.findById(1L)).thenReturn(Optional.of(existente));
+		when(repository.save(existente)).thenReturn(existente);
+
+		ProductoResponse respuesta = service.actualizar(1L, request("   Muzza especial  ", "9900", TipoProducto.PIZZA));
+
+		assertThat(existente.getNombre()).isEqualTo("Muzza especial");
+		assertThat(respuesta.nombre()).isEqualTo("Muzza especial");
+	}
+
+	@Test
+	void actualizarConservaElIdDelProducto() {
+		Producto existente = new Producto(5L, "Carne", new BigDecimal("1800"), TipoProducto.EMPANADA);
+		when(repository.findById(5L)).thenReturn(Optional.of(existente));
+		when(repository.save(existente)).thenReturn(existente);
+
+		ProductoResponse respuesta = service.actualizar(5L, request("Carne picante", "1900", TipoProducto.EMPANADA));
+
+		assertThat(respuesta.id()).isEqualTo(5L);
 	}
 
 	@Test

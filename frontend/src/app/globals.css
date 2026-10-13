@@ -1,4 +1,12 @@
 /*
+ * Materialize se carga desde internet (CDN, versión fija 1.0.0), dentro de la capa "materialize".
+ * Los estilos que no están en una capa (todo lo de este archivo) siempre ganan a los de una capa,
+ * sin importar en qué orden llegue cada hoja. Sin conexión la página se ve sin estilos.
+ * Este @import tiene que ir primero en el archivo.
+ */
+@import url("https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css") layer(materialize);
+
+/*
  * Tema de Pipo, encima de Materialize (que se importa antes, en layout.tsx).
  * Idea: el mantel a cuadros de pizzería en la cabecera; el resto, sobrio.
  */
