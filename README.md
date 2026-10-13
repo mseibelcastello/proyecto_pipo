@@ -92,6 +92,8 @@ proyecto_pipo/
                 └── ProductoControllerTests.java
 ```
 
+Hay tests de validación (`ProductoRequestTests`, límites del `POST` en `ProductoControllerTests`), de lógica del servicio con el repositorio simulado (`ProductoServiceTests`, sin levantar Spring) y de las restricciones de la tabla con `@DataJpaTest` (`RestriccionesProductoTests`). SQLite impone `NOT NULL` y el `CHECK` del tipo, pero **no** la longitud del `varchar(100)` ni los decimales: esos límites los garantiza `ProductoRequest`.
+
 Los tests usan su propia base (`target/test.db`, definida en `src/test/resources/config/application.properties`) para no tocar `data/database.db`.
 
 ## Configuración de la aplicación
