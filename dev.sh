@@ -3,6 +3,17 @@
 # Ctrl+C apaga los dos.
 cd "$(dirname "$0")"
 
+# Carga las variables de .env (usuario admin, clave de firma, etc.). No se versiona: copiar .env.example.
+# Con ENV_FILE=otro-archivo ./dev.sh se usa otro archivo.
+ENV_FILE="${ENV_FILE:-.env}"
+if [ -f "$ENV_FILE" ]; then
+	set -a
+	. "$ENV_FILE"
+	set +a
+else
+	echo "Aviso: no hay $ENV_FILE (se genera una contraseña de admin al azar, mirá el log del backend). Ver .env.example"
+fi
+
 # Usa Node de nvm si está disponible (el Node del sistema puede ser viejo).
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" && nvm use --lts >/dev/null

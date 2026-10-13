@@ -11,7 +11,11 @@ import com.proyecto.pipo.model.Producto;
 import com.proyecto.pipo.repository.ProductoRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+// Los logs registran solo ids y tipos: el nombre lo escribe el usuario y podría traer saltos de
+// línea para falsificar entradas del log.
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProductoService {
@@ -24,7 +28,9 @@ public class ProductoService {
 
 	public ProductoResponse crear(ProductoRequest datos) {
 		Producto producto = new Producto(null, datos.getNombre().trim(), datos.getPrecio(), datos.getTipo());
-		return ProductoResponse.de(repository.save(producto));
+		Producto guardado = repository.save(producto);
+		log.info("Producto creado id={} tipo={}", guardado.getId(), guardado.getTipo());
+		return ProductoResponse.de(guardado);
 	}
 
 	public ProductoResponse actualizar(Long id, ProductoRequest datos) {
@@ -32,7 +38,9 @@ public class ProductoService {
 		producto.setNombre(datos.getNombre().trim());
 		producto.setPrecio(datos.getPrecio());
 		producto.setTipo(datos.getTipo());
-		return ProductoResponse.de(repository.save(producto));
+		Producto guardado = repository.save(producto);
+		log.info("Producto actualizado id={} tipo={}", guardado.getId(), guardado.getTipo());
+		return ProductoResponse.de(guardado);
 	}
 
 	public void eliminar(Long id) {
@@ -40,6 +48,7 @@ public class ProductoService {
 			throw new ProductoNoEncontradoException(id);
 		}
 		repository.deleteById(id);
+		log.info("Producto eliminado id={}", id);
 	}
 
 }
