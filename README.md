@@ -16,7 +16,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 | Paquete base       | `com.proyecto.pipo`                     |
 | Base de datos      | SQLite (archivo `data/database.db`) con Spring Data JPA / Hibernate 7 |
 | Front              | Next.js 16 + React 19 + TypeScript (npm) |
-| Estilos            | Materialize CSS 1.0 (npm, local) + tema propio en `globals.css` |
+| Estilos            | Materialize CSS 1.0.0 (desde CDN) + tema propio en `globals.css` |
 | Node.js            | 24 LTS (mínimo 20.9), instalado con nvm |
 
 ## Dependencias
@@ -157,7 +157,7 @@ La API queda en `http://localhost:8080`; probar con `curl http://localhost:8080/
 
 ### Front (Next.js)
 
-Diseño: Materialize CSS 1.0 instalado por npm (sin CDN), íconos con `material-icons` y fuentes con `@fontsource` (Bricolage Grotesque para títulos, Figtree para texto), todo local. El tema (paleta tomate / albahaca / corteza, cabecera de mantel a cuadros) está en `frontend/src/app/globals.css`, que se carga después de Materialize para sobrescribirlo.
+Diseño: Materialize CSS 1.0.0 cargado desde internet (cdnjs, con `@import ... layer(materialize)` al principio de `globals.css`: así los estilos del tema siempre ganan, sin importar el orden de carga; sin conexión la página se ve sin estilos). Íconos con `material-icons` y fuentes con `@fontsource` (Bricolage Grotesque para títulos, Figtree para texto), esos sí instalados por npm y locales. El tema (paleta tomate / albahaca / corteza, cabecera de mantel a cuadros) está en `frontend/src/app/globals.css`, que se carga después de Materialize para sobrescribirlo.
 
 Requiere Node 20.9 o superior (ver `node -v`; con nvm: `nvm install --lts`).
 
