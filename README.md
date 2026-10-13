@@ -55,8 +55,7 @@ proyecto_pipo/
 │       ├── hooks/                          # useProductos: estado de la lista y sus operaciones
 │       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas e íconos)
 │       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
-│       ├── types/                          # Tipos TypeScript (producto.ts)
-│       └── __tests__/                      # Pruebas con Vitest + Testing Library
+│       └── types/                          # Tipos TypeScript (producto.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
 ├── dev.sh                                  # Levanta backend y front juntos
 ├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
@@ -156,7 +155,6 @@ npm install      # solo la primera vez
 npm run dev      # http://localhost:3000
 npm run build    # build de producción
 npm run lint
-npm test         # pruebas del front (Vitest)
 ```
 
 Levantar también el backend para que el front pueda consumir la API.

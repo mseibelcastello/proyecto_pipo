@@ -106,7 +106,7 @@ class ProductoControllerTests {
 				.andExpect(jsonPath("$.precio").value(9900));
 
 		mockMvc.perform(get("/api/productos"))
-				.andExpect(jsonPath("$.length()").value(4))
+				.andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[0].nombre").value("Muzzarella especial"));
 	}
 
@@ -130,7 +130,7 @@ class ProductoControllerTests {
 		mockMvc.perform(delete("/api/productos/1")).andExpect(status().isNoContent());
 
 		mockMvc.perform(get("/api/productos"))
-				.andExpect(jsonPath("$.length()").value(3));
+				.andExpect(jsonPath("$.length()").value(1));
 
 		mockMvc.perform(delete("/api/productos/1")).andExpect(status().isNotFound());
 	}

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,8 +63,12 @@ class ProductoServiceTests {
 
 	@Test
 	void crearGuardaConElNombreSinEspacios() {
+		// Se anota el id que llega a save() antes de que el stub le asigne el 7, porque
+		// el captor guarda el mismo objeto y lo vería ya modificado.
+		AtomicReference<Long> idAlGuardar = new AtomicReference<>(-1L);
 		when(repository.save(any(Producto.class))).thenAnswer(inv -> {
 			Producto p = inv.getArgument(0);
+			idAlGuardar.set(p.getId());
 			p.setId(7L);
 			return p;
 		});
@@ -72,7 +77,7 @@ class ProductoServiceTests {
 
 		ArgumentCaptor<Producto> guardado = ArgumentCaptor.forClass(Producto.class);
 		verify(repository).save(guardado.capture());
-		assertThat(guardado.getValue().getId()).isNull();
+		assertThat(idAlGuardar.get()).isNull();
 		assertThat(guardado.getValue().getNombre()).isEqualTo("Fugazzeta");
 		assertThat(respuesta).isEqualTo(
 				new ProductoResponse(7L, "Fugazzeta", new BigDecimal("9500.50"), TipoProducto.PIZZA));
