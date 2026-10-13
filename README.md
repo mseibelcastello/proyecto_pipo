@@ -16,7 +16,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 | Paquete base       | `com.proyecto.pipo`                     |
 | Base de datos      | SQLite (archivo `data/database.db`) con Spring Data JPA / Hibernate 7 |
 | Front              | Next.js 16 + React 19 + TypeScript (npm) |
-| Estilos            | Materialize CSS 1.0.0 (desde CDN) + tema propio en `globals.css` |
+| Estilos            | Ninguno por ahora: se empieza de cero en `frontend/src/app/globals.css` |
 | Node.js            | 24 LTS (mínimo 20.9), instalado con nvm |
 
 ## Dependencias
@@ -44,17 +44,19 @@ Plugins de build:
 proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/)
 │   └── src/
-│       ├── app/                            # Rutas, layouts y tema (globals.css)
+│       ├── app/                            # Rutas: / (panel), /productos y /login
 │       ├── components/
-│       │   ├── ui/                         # Genéricos y reutilizables: Boton, Icono, Aviso, Tarjeta,
+│       │   ├── ui/                         # Genéricos y reutilizables: Boton, BotonEnlace, MenuHamburguesa, ItemMenu, Aviso, Tarjeta, TarjetaDato, FranjaCuadros,
 │       │   │                               #   CampoTexto, CampoSelect, Vacio, BarraCarga, Pildora
-│       │   ├── auth/                       # BarraUsuario, FormularioLogin (página /login)
-│       │   ├── layout/                     # Cabecera, Marca, EstadoBackend
+│       │   ├── dashboard/                  # Dashboard (pantalla de inicio), UltimosProductos
+│       │   ├── auth/                       # BotonSesion, CuadroLogin, FormularioLogin (página /login)
+│       │   ├── layout/                     # Pagina (cabecera + contenido), Cabecera, Marca, Pie, MenuNavegacion
 │       │   └── productos/                  # Del dominio: SeccionProductos (une todo), TarjetaFormulario,
 │       │                                   #   TarjetaLista, FormularioProducto, TablaProductos,
 │       │                                   #   FilaProducto, ChipTipo
+│       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente (layout/, ui/)
 │       ├── hooks/                          # useProductos: estado de la lista y sus operaciones
-│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas e íconos)
+│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas), resumen.ts (cifras del panel)
 │       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
 │       └── types/                          # Tipos TypeScript (producto.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
@@ -129,7 +131,7 @@ cp .env.example .env     # completar PIPO_ADMIN_PASSWORD (8 a 72 caracteres) y P
 ./dev.sh
 ```
 
-Abrir `http://localhost:3000`: sin sesión redirige a `/login`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
+Abrir `http://localhost:3000`: sin sesión redirige a `/login`; con sesión abre el panel de inicio (`/`), y la gestión de productos está en `/productos`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
 
 ### Todo junto (backend + front)
 
@@ -157,7 +159,7 @@ La API queda en `http://localhost:8080`; probar con `curl http://localhost:8080/
 
 ### Front (Next.js)
 
-Diseño: Materialize CSS 1.0.0 cargado desde internet (cdnjs, con `@import ... layer(materialize)` al principio de `globals.css`: así los estilos del tema siempre ganan, sin importar el orden de carga; sin conexión la página se ve sin estilos). Íconos con `material-icons` y fuentes con `@fontsource` (Bricolage Grotesque para títulos, Figtree para texto), esos sí instalados por npm y locales. El tema (paleta tomate / albahaca / corteza, cabecera de mantel a cuadros) está en `frontend/src/app/globals.css`, que se carga después de Materialize para sobrescribirlo.
+Estilos: se empezó de cero y se va sumando de a poco. Todo el CSS vive en `frontend/src/styles/`, separado de los componentes: `globals.css` (variables de diseño y base del documento) y un `Componente.module.css` por componente, en `styles/layout/` y `styles/ui/` (mismas subcarpetas que `components/`). Cada componente los importa con `import styles from "@/styles/ui/Pildora.module.css"`, y cualquier componente puede reutilizar el módulo de otro. Ya estilados: `Cabecera`, `Marca`, `Pie`, `FranjaCuadros` (la franja de cuadros de mantel, usada en cabecera y pie), `Boton`, `BotonEnlace`, `MenuHamburguesa`, `ItemMenu`, `BotonSesion`, `Tarjeta`, `TarjetaDato`, `ChipTipo`, `CampoTexto` y `CampoSelect` (comparten `Campo.module.css`), `Aviso`, el login (`CuadroLogin`), el panel y `Pildora`. La cabecera tiene el menú hamburguesa a la izquierda (`MenuNavegacion`, donde se suma una opción por cada pantalla nueva) y el botón de sesión a la derecha (`BotonSesion`: usuario y "Cerrar sesión"). El resto conserva clases sueltas en el HTML, para pasarlas a su módulo cuando les toque.
 
 Requiere Node 20.9 o superior (ver `node -v`; con nvm: `nvm install --lts`).
 

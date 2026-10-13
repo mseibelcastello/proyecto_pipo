@@ -1,33 +1,23 @@
 import type { ButtonHTMLAttributes } from "react";
-import Icono from "./Icono";
+import { clasesBoton, type VarianteBoton } from "./clasesBoton";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variante?: "primario" | "secundario" | "peligro";
-  chico?: boolean; // versión compacta para usar dentro de tablas
-  icono?: string;
+  variante?: VarianteBoton;
+  chico?: boolean; // versión compacta para usar dentro de tablas y barras
+  bloque?: boolean; // ocupa todo el ancho disponible
 };
 
 export default function Boton({
   variante = "primario",
   chico = false,
-  icono,
+  bloque = false,
   className,
   type = "button",
   children,
   ...resto
 }: Props) {
-  const clases = [
-    "btn",
-    variante !== "primario" && `btn-${variante}`,
-    chico && "btn-tabla",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <button type={type} className={clases} {...resto}>
-      {icono && <Icono nombre={icono} izquierda />}
+    <button type={type} className={clasesBoton({ variante, chico, bloque, extra: className })} {...resto}>
       {children}
     </button>
   );

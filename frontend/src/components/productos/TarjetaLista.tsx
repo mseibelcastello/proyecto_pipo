@@ -41,7 +41,6 @@ export default function TarjetaLista({
       acciones={
         <Boton
           variante="secundario"
-          icono={visible ? "visibility_off" : "visibility"}
           onClick={onAlternar}
           disabled={estado === "cargando"}
         >

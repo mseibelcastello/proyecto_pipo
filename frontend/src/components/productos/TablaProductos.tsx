@@ -10,7 +10,7 @@ type Props = {
 
 export default function TablaProductos({ productos, editandoId, onEditar, onEliminar }: Props) {
   return (
-    <div className="tabla-scroll">
+    <div className="tabla-contenedor">
       <table className="tabla">
         <thead>
           <tr>

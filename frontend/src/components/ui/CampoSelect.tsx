@@ -1,3 +1,5 @@
+import styles from "@/styles/ui/Campo.module.css";
+
 type Opcion<T extends string> = { valor: T; etiqueta: string };
 
 type Props<T extends string> = {
@@ -18,11 +20,13 @@ export default function CampoSelect<T extends string>({
   error,
 }: Props<T>) {
   return (
-    <div className="input-field campo-select">
-      <label htmlFor={id}>{etiqueta}</label>
+    <div className={styles.campo}>
+      <label htmlFor={id} className={styles.etiqueta}>
+        {etiqueta}
+      </label>
       <select
         id={id}
-        className="browser-default"
+        className={styles.control}
         value={valor}
         onChange={(e) => onCambio(e.target.value as T)}
         aria-invalid={Boolean(error)}
@@ -35,7 +39,7 @@ export default function CampoSelect<T extends string>({
         ))}
       </select>
       {error && (
-        <span id={`${id}-error`} className="error-campo">
+        <span id={`${id}-error`} className={styles.error}>
           {error}
         </span>
       )}

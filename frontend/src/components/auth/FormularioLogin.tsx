@@ -53,13 +53,11 @@ export default function FormularioLogin() {
         requerido
       />
 
-      <div className="acciones-formulario">
-        <Boton type="submit" icono="login" disabled={enviando}>
-          {enviando ? "Entrando..." : "Entrar"}
-        </Boton>
-      </div>
-
       {error && <Aviso variante="error">{error}</Aviso>}
+
+      <Boton type="submit" bloque disabled={enviando}>
+        {enviando ? "Entrando..." : "Entrar"}
+      </Boton>
     </form>
   );
 }

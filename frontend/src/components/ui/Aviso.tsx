@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Icono from "./Icono";
+import styles from "@/styles/ui/Aviso.module.css";
 
 type Props = {
   variante: "error" | "ok";
@@ -9,11 +9,8 @@ type Props = {
 };
 
 export default function Aviso({ variante, rol, children }: Props) {
-  const esError = variante === "error";
-
   return (
-    <p className={`aviso aviso--${variante}`} role={rol ?? (esError ? "alert" : "status")}>
-      <Icono nombre={esError ? "error_outline" : "check_circle"} />
+    <p className={`${styles.aviso} ${styles[variante]}`} role={rol ?? (variante === "error" ? "alert" : "status")}>
       {children}
     </p>
   );

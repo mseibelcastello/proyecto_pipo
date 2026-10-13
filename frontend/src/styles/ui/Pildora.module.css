@@ -1,0 +1,33 @@
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Un punto de color antes del texto indica el estado. */
+.pildora::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.neutra::before {
+  background: var(--linea);
+}
+
+.ok {
+  color: var(--albahaca);
+}
+
+.error {
+  border-color: var(--tomate);
+  color: var(--tomate-hondo);
+}

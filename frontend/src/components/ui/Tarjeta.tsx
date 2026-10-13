@@ -1,30 +1,23 @@
 import type { ReactNode } from "react";
+import styles from "@/styles/ui/Tarjeta.module.css";
 
 type Props = {
   titulo: ReactNode;
   subtitulo?: string;
-  acciones?: ReactNode; // botones a la derecha del título
-  destacada?: boolean; // borde dorado, para indicar que se está editando
+  acciones?: ReactNode; // botones junto al título
+  destacada?: boolean; // para indicar que se está editando
   children: ReactNode;
 };
 
 export default function Tarjeta({ titulo, subtitulo, acciones, destacada = false, children }: Props) {
-  const encabezado = <h2 className="card-title">{titulo}</h2>;
-
   return (
-    <section className={`card${destacada ? " card--edicion" : ""}`}>
-      <div className="card-content">
-        {acciones ? (
-          <div className="encabezado-lista">
-            {encabezado}
-            {acciones}
-          </div>
-        ) : (
-          encabezado
-        )}
-        {subtitulo && <p className="subtitulo">{subtitulo}</p>}
-        {children}
+    <section className={`${styles.tarjeta}${destacada ? ` ${styles.destacada}` : ""}`}>
+      <div className={styles.encabezado}>
+        <h2 className={styles.titulo}>{titulo}</h2>
+        {acciones}
       </div>
+      {subtitulo && <p className={styles.subtitulo}>{subtitulo}</p>}
+      {children}
     </section>
   );
 }

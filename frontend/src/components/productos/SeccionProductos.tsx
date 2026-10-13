@@ -33,8 +33,8 @@ export default function SeccionProductos() {
   }
 
   return (
-    <div className="row">
-      <div className="col s12 l4">
+    <div className="seccion-productos">
+      <div>
         <TarjetaFormulario
           editando={editando}
           onCreado={agregar}
@@ -42,7 +42,7 @@ export default function SeccionProductos() {
           onCancelarEdicion={() => setEditando(null)}
         />
       </div>
-      <div className="col s12 l8">
+      <div>
         <TarjetaLista
           estado={estado}
           productos={productos}

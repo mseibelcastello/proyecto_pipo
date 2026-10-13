@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Boton from "@/components/ui/Boton";
-import Pildora from "@/components/ui/Pildora";
 import { getYo, logout } from "@/services/api";
+import styles from "@/styles/auth/BotonSesion.module.css";
 import type { Usuario } from "@/types/usuario";
 
-const NOMBRE_ROL = { ADMIN: "Administrador", DUENIO: "Dueño", COCINA: "Cocina" } as const;
-
-// Muestra quién está logueado y permite cerrar la sesión.
-export default function BarraUsuario() {
+// Lado derecho de la cabecera: quién está logueado y el botón para cerrar la sesión.
+export default function BotonSesion() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
 
   useEffect(() => {
@@ -26,16 +24,10 @@ export default function BarraUsuario() {
     window.location.assign("/login");
   }
 
-  if (!usuario) {
-    return null;
-  }
-
   return (
-    <div className="barra-usuario">
-      <Pildora icono="person">
-        {usuario.username} ({NOMBRE_ROL[usuario.rol]})
-      </Pildora>
-      <Boton variante="secundario" chico icono="logout" onClick={cerrarSesion}>
+    <div className={styles.sesion}>
+      {usuario && <span className={styles.usuario}>{usuario.username}</span>}
+      <Boton variante="secundario" chico onClick={cerrarSesion}>
         Cerrar sesión
       </Boton>
     </div>

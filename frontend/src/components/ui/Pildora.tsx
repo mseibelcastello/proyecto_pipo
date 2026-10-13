@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
-import Icono from "./Icono";
+import styles from "@/styles/ui/Pildora.module.css";
 
 type Props = {
-  variante?: "ok" | "error";
-  icono?: string;
+  variante?: "neutra" | "ok" | "error";
   titulo?: string; // texto de ayuda al pasar el mouse
   children: ReactNode;
 };
 
-export default function Pildora({ variante, icono, titulo, children }: Props) {
+export default function Pildora({ variante = "neutra", titulo, children }: Props) {
   return (
-    <span className={`estado${variante ? ` estado--${variante}` : ""}`} title={titulo}>
-      {icono && <Icono nombre={icono} />}
+    <span className={`${styles.pildora} ${styles[variante]}`} title={titulo}>
       {children}
     </span>
   );

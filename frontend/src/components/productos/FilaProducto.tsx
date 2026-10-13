@@ -44,7 +44,6 @@ export default function FilaProducto({ producto, editando, onEditar, onEliminar 
             <Boton
               variante="secundario"
               chico
-              icono="edit"
               onClick={() => onEditar(producto)}
               aria-label={`Editar ${producto.nombre}`}
             >
@@ -53,7 +52,6 @@ export default function FilaProducto({ producto, editando, onEditar, onEliminar 
             <Boton
               variante="secundario"
               chico
-              icono="delete"
               onClick={() => setConfirmando(true)}
               aria-label={`Eliminar ${producto.nombre}`}
             >

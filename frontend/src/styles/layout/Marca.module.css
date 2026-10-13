@@ -1,0 +1,19 @@
+.marca {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.nombre {
+  margin: 0;
+  color: var(--tomate);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.lema {
+  margin: 2px 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+}

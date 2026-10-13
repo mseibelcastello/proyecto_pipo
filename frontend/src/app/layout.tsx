@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import "material-icons/iconfont/material-icons.css";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/figtree";
-import "./globals.css";
+import Pie from "@/components/layout/Pie";
+import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: "Pipo",
@@ -12,7 +10,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Pie />
+      </body>
     </html>
   );
 }

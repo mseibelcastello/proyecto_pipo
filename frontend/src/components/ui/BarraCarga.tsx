@@ -1,7 +1,4 @@
+// Barra de progreso nativa del navegador, sin valor: indica "cargando".
 export default function BarraCarga({ descripcion }: { descripcion: string }) {
-  return (
-    <div className="progress" role="progressbar" aria-label={descripcion}>
-      <div className="indeterminate" />
-    </div>
-  );
+  return <progress aria-label={descripcion} />;
 }

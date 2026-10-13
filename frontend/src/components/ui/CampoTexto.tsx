@@ -1,3 +1,5 @@
+import styles from "@/styles/ui/Campo.module.css";
+
 type Props = {
   id: string;
   etiqueta: string;
@@ -24,9 +26,13 @@ export default function CampoTexto({
   requerido,
 }: Props) {
   return (
-    <div className="input-field">
+    <div className={styles.campo}>
+      <label htmlFor={id} className={styles.etiqueta}>
+        {etiqueta}
+      </label>
       <input
         id={id}
+        className={styles.control}
         type={tipo}
         step={paso}
         autoComplete={autoComplete}
@@ -37,12 +43,8 @@ export default function CampoTexto({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
       />
-      {/* En Materialize la etiqueta flota sobre el campo cuando tiene la clase "active" */}
-      <label htmlFor={id} className={valor ? "active" : ""}>
-        {etiqueta}
-      </label>
       {error && (
-        <span id={`${id}-error`} className="error-campo">
+        <span id={`${id}-error`} className={styles.error}>
           {error}
         </span>
       )}

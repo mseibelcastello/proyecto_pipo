@@ -1,0 +1,67 @@
+/*
+ * Base de Pipo: variables de diseño y estilos generales del documento.
+ * Los estilos de cada componente van en su propio archivo (Componente.module.css), en esta misma carpeta:
+ * styles/layout/ para la estructura de la página y styles/ui/ para las piezas reutilizables.
+ *
+ * Los componentes que todavía no tienen estilos conservan clases sueltas en el HTML (tarjeta, boton, campo,
+ * aviso, tabla, tipo...). Cuando se estile uno, esas clases se pasan a su .module.css.
+ */
+
+:root {
+  /* Colores */
+  --tomate: #c42b1a;
+  --tomate-hondo: #8f1d10;
+  --tomate-claro: #fbe3df;
+  --albahaca: #1f5a3b;
+  --albahaca-claro: #e0efe6;
+  --corteza: #d99a2b;
+  --corteza-claro: #f8e7bd;
+  --corteza-hondo: #7a4b00;
+  --fondo: #f6f5f1;
+  --papel: #ffffff;
+  --tinta: #211c19;
+  --tinta-suave: #6b625c;
+  --linea: #e4e1d9;
+
+  /* Medidas */
+  --ancho-pagina: 1100px;
+  --margen-pagina: 24px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+  background-color: var(--fondo);
+  /* Fondo tranquilo: tres resplandores suaves y muy tenues (masa, albahaca y tomate) suaves, sin animar. */
+  background-image:
+    radial-gradient(60rem 36rem at 8% -8%, rgb(217 154 43 / 16%), transparent 65%),
+    radial-gradient(52rem 34rem at 100% 4%, rgb(31 90 59 / 11%), transparent 65%),
+    radial-gradient(64rem 40rem at 45% 115%, rgb(196 43 26 / 9%), transparent 65%);
+  color: var(--tinta);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Cabecera, contenido y pie son hijos directos del body: el contenido ocupa el espacio que sobra
+   y empuja el pie hacia abajo. */
+body > main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--ancho-pagina);
+  margin: 0 auto;
+  padding: 32px var(--margen-pagina);
+}
+
+:focus-visible {
+  outline: 3px solid var(--corteza);
+  outline-offset: 2px;
+}
