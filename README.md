@@ -27,11 +27,21 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 - `spring-boot-starter-data-jpa`: JPA + Hibernate para persistir entidades.
 - `sqlite-jdbc` (runtime): driver JDBC de SQLite.
 - `hibernate-community-dialects`: aporta `SQLiteDialect`, que Hibernate no trae en su núcleo.
+- `spring-boot-starter-security`: Spring Security, protege la API (ver la sección Autenticación).
+- `spring-boot-starter-security-oauth2-resource-server`: firma y valida los JWT (Nimbus); el token viaja en una cookie.
 - `lombok` (solo compilación): genera getters, setters y constructores con anotaciones (`@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor`). Requiere el `annotationProcessorPaths` configurado en `maven-compiler-plugin` (JDK 23+ no procesa anotaciones por defecto) y queda excluido del JAR final.
 
 Plugins de build:
 
 - `spring-boot-maven-plugin`: permite ejecutar la app con `spring-boot:run` y generar el JAR ejecutable.
+
+Front (`frontend/package.json`, se instalan con `npm install` dentro de `frontend/`):
+
+- `next`, `react`, `react-dom`: el framework y la librería de interfaz.
+- `@fontsource-variable/bricolage-grotesque` y `@fontsource-variable/figtree`: tipografías (títulos y texto), servidas desde la propia app sin pedirlas a Google.
+- `material-icons`: iconos de Material Design.
+
+Después de traer cambios con `git pull` o `git merge`, correr `npm install` en `frontend/`: si alguien agregó paquetes y no se instalan, Next falla con `Module not found`.
 
 ## Requisitos previos
 
