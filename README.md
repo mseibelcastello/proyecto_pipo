@@ -48,6 +48,7 @@ proyecto_pipo/
 │       ├── components/
 │       │   ├── ui/                         # Genéricos y reutilizables: Boton, Icono, Aviso, Tarjeta,
 │       │   │                               #   CampoTexto, CampoSelect, Vacio, BarraCarga, Pildora
+│       │   ├── auth/                       # BarraUsuario, FormularioLogin (página /login)
 │       │   ├── layout/                     # Cabecera, Marca, EstadoBackend
 │       │   └── productos/                  # Del dominio: SeccionProductos (une todo), TarjetaFormulario,
 │       │                                   #   TarjetaLista, FormularioProducto, TablaProductos,
@@ -119,6 +120,15 @@ No hay configurados aún puertos personalizados, perfiles ni variables de entorn
 
 ## Cómo ejecutar
 
+### Primera vez (con login)
+
+```bash
+cp .env.example .env     # completar PIPO_ADMIN_PASSWORD (8 a 72 caracteres) y PIPO_JWT_SECRET (mínimo 32)
+./dev.sh
+```
+
+Abrir `http://localhost:3000`: sin sesión redirige a `/login`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
+
 ### Todo junto (backend + front)
 
 ```bash
@@ -168,6 +178,30 @@ Levantar también el backend para que el front pueda consumir la API.
 **Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (hoy: `192.168.1.99`).
 
 En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
+
+## Autenticación
+
+Toda la API exige estar logueado, salvo `POST /api/auth/login` y `POST /api/auth/logout`. El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
+
+| Endpoint | Descripción |
+|----------|-------------|
+| `POST /api/auth/login` | Recibe `{username, password}`, responde `{username, rol}` y crea la cookie. Tras 5 fallos seguidos de un usuario, bloquea ese usuario 15 minutos (429) |
+| `POST /api/auth/logout` | Borra la cookie |
+| `GET /api/auth/me` | Devuelve el usuario logueado |
+
+Roles: `ADMIN`, `DUENIO`, `COCINA`. Por ahora todos pueden usar toda la API; las restricciones por rol se agregan con `@PreAuthorize`.
+
+Variables de entorno:
+
+| Variable | Uso |
+|----------|-----|
+| `PIPO_JWT_SECRET` | Clave de firma, mínimo 32 caracteres. Obligatoria fuera de `dev`; en `dev` se genera una al azar y las sesiones se pierden al reiniciar |
+| `PIPO_ADMIN_USER` / `PIPO_ADMIN_PASSWORD` | Primer usuario `ADMIN` (8 a 72 caracteres), se crea solo si no hay usuarios. En `dev`, si no se define la contraseña, se genera una y se muestra una vez en el log (`Usuario inicial creado`) |
+| `PIPO_CORS_ORIGINS` | Orígenes permitidos por CORS |
+
+En `prod` la cookie es `Secure` (solo viaja por HTTPS). En el perfil `test` la seguridad está abierta para no romper los tests existentes; quien escriba tests de seguridad debe quitar esa cadena (`SecurityConfig.filtrosAbiertos`).
+
+En el front, `src/proxy.ts` manda a `/login` si no hay cookie (chequeo optimista: el backend es quien valida el token) y `src/services/api.ts` vuelve al login ante cualquier 401.
 
 ## Control de versiones
 

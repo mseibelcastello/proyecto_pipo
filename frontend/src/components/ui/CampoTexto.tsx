@@ -3,18 +3,35 @@ type Props = {
   etiqueta: string;
   valor: string;
   onCambio: (valor: string) => void;
-  tipo?: "text" | "number";
+  tipo?: "text" | "number" | "password";
   paso?: string; // para campos numéricos
   error?: string;
+  autoComplete?: string;
+  maxLength?: number;
+  requerido?: boolean;
 };
 
-export default function CampoTexto({ id, etiqueta, valor, onCambio, tipo = "text", paso, error }: Props) {
+export default function CampoTexto({
+  id,
+  etiqueta,
+  valor,
+  onCambio,
+  tipo = "text",
+  paso,
+  error,
+  autoComplete,
+  maxLength,
+  requerido,
+}: Props) {
   return (
     <div className="input-field">
       <input
         id={id}
         type={tipo}
         step={paso}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
+        required={requerido}
         value={valor}
         onChange={(e) => onCambio(e.target.value)}
         aria-invalid={Boolean(error)}

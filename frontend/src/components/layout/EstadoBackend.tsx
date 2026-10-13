@@ -1,14 +1,26 @@
+import { cookies } from "next/headers";
 import Pildora from "@/components/ui/Pildora";
-import { getPing, type Ping } from "@/services/api";
+import { ErrorNoAutenticado, getPing, type Ping } from "@/services/api";
 
 // Componente de servidor asíncrono: se ejecuta en Node, no en el navegador.
 export default async function EstadoBackend() {
   let ping: Ping | null = null;
+  let sesionInvalida = false;
 
   try {
-    ping = await getPing();
-  } catch {
-    // El backend está apagado o respondió con error.
+    // El ping también exige sesión: el servidor de Next reenvía la cookie del navegador.
+    ping = await getPing((await cookies()).toString());
+  } catch (error) {
+    // El backend está apagado, respondió con error o la cookie ya no sirve.
+    sesionInvalida = error instanceof ErrorNoAutenticado;
+  }
+
+  if (sesionInvalida) {
+    return (
+      <Pildora variante="error" icono="lock">
+        La sesión venció, volvé a iniciar sesión
+      </Pildora>
+    );
   }
 
   if (!ping) {

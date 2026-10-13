@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import BarraUsuario from "@/components/auth/BarraUsuario";
 import Cabecera from "@/components/layout/Cabecera";
 import EstadoBackend from "@/components/layout/EstadoBackend";
 import Pildora from "@/components/ui/Pildora";
@@ -8,9 +9,12 @@ export default function Home() {
   return (
     <>
       <Cabecera>
-        <Suspense fallback={<Pildora>Conectando con el backend...</Pildora>}>
-          <EstadoBackend />
-        </Suspense>
+        <div className="cabecera-lateral">
+          <BarraUsuario />
+          <Suspense fallback={<Pildora>Conectando con el backend...</Pildora>}>
+            <EstadoBackend />
+          </Suspense>
+        </div>
       </Cabecera>
 
       <main className="container principal">
