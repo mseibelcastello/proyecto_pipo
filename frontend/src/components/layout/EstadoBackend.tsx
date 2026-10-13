@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Pildora from "@/components/ui/Pildora";
 import { ErrorNoAutenticado, getPing, type Ping } from "@/services/api";
 
 // Componente de servidor asíncrono: se ejecuta en Node, no en el navegador.
@@ -15,12 +16,24 @@ export default async function EstadoBackend() {
   }
 
   if (sesionInvalida) {
-    return <p>Backend: la sesión venció, volvé a iniciar sesión</p>;
+    return (
+      <Pildora variante="error" icono="lock">
+        La sesión venció, volvé a iniciar sesión
+      </Pildora>
+    );
   }
 
   if (!ping) {
-    return <p>Backend: no se pudo conectar (¿está corriendo en el puerto 8080?)</p>;
+    return (
+      <Pildora variante="error" icono="error" titulo="¿Está corriendo el backend en el puerto 8080?">
+        Sin conexión con el backend
+      </Pildora>
+    );
   }
 
-  return <p>Backend: {ping.status}</p>;
+  return (
+    <Pildora variante="ok" icono="check_circle">
+      {ping.status === "ok" ? "Backend conectado" : `Backend: ${ping.status}`}
+    </Pildora>
+  );
 }

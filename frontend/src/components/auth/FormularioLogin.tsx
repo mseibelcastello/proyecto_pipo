@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Aviso from "@/components/ui/Aviso";
+import Boton from "@/components/ui/Boton";
+import CampoTexto from "@/components/ui/CampoTexto";
 import { ErrorLogin, login } from "@/services/api";
-import styles from "./FormularioProducto.module.css";
 
 export default function FormularioLogin() {
   const [username, setUsername] = useState("");
@@ -30,39 +32,34 @@ export default function FormularioLogin() {
   }
 
   return (
-    <form onSubmit={enviar} className={styles.formulario}>
-      <label>
-        Usuario
-        <input
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoComplete="username"
-          maxLength={50}
-          required
-        />
-      </label>
+    <form onSubmit={enviar}>
+      <CampoTexto
+        id="login-usuario"
+        etiqueta="Usuario"
+        valor={username}
+        onCambio={setUsername}
+        autoComplete="username"
+        maxLength={50}
+        requerido
+      />
+      <CampoTexto
+        id="login-password"
+        etiqueta="Contraseña"
+        tipo="password"
+        valor={password}
+        onCambio={setPassword}
+        autoComplete="current-password"
+        maxLength={72}
+        requerido
+      />
 
-      <label>
-        Contraseña
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          maxLength={72}
-          required
-        />
-      </label>
+      <div className="acciones-formulario">
+        <Boton type="submit" icono="login" disabled={enviando}>
+          {enviando ? "Entrando..." : "Entrar"}
+        </Boton>
+      </div>
 
-      <button type="submit" disabled={enviando}>
-        {enviando ? "Entrando..." : "Entrar"}
-      </button>
-
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+      {error && <Aviso variante="error">{error}</Aviso>}
     </form>
   );
 }

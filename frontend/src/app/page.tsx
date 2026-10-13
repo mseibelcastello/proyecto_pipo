@@ -1,21 +1,25 @@
 import { Suspense } from "react";
-import BarraUsuario from "@/components/BarraUsuario";
-import EstadoBackend from "@/components/EstadoBackend";
-import SeccionProductos from "@/components/SeccionProductos";
-import styles from "./page.module.css";
+import BarraUsuario from "@/components/auth/BarraUsuario";
+import Cabecera from "@/components/layout/Cabecera";
+import EstadoBackend from "@/components/layout/EstadoBackend";
+import Pildora from "@/components/ui/Pildora";
+import SeccionProductos from "@/components/productos/SeccionProductos";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <h1>Pipo</h1>
-        <BarraUsuario />
-        <Suspense fallback={<p>Conectando con el backend...</p>}>
-          <EstadoBackend />
-        </Suspense>
-        <h2>Productos</h2>
+    <>
+      <Cabecera>
+        <div className="cabecera-lateral">
+          <BarraUsuario />
+          <Suspense fallback={<Pildora>Conectando con el backend...</Pildora>}>
+            <EstadoBackend />
+          </Suspense>
+        </div>
+      </Cabecera>
+
+      <main className="container principal">
         <SeccionProductos />
       </main>
-    </div>
+    </>
   );
 }

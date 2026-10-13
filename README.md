@@ -16,6 +16,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 | Paquete base       | `com.proyecto.pipo`                     |
 | Base de datos      | SQLite (archivo `data/database.db`) con Spring Data JPA / Hibernate 7 |
 | Front              | Next.js 16 + React 19 + TypeScript (npm) |
+| Estilos            | Materialize CSS 1.0 (npm, local) + tema propio en `globals.css` |
 | Node.js            | 24 LTS (mínimo 20.9), instalado con nvm |
 
 ## Dependencias
@@ -43,10 +44,17 @@ Plugins de build:
 proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/)
 │   └── src/
-│       ├── app/                            # Rutas y layouts
-│       ├── components/                     # Componentes React (EstadoBackend, SeccionProductos, FormularioProducto)
-│       ├── hooks/                          # Hooks personalizados
-│       ├── lib/                            # Utilidades
+│       ├── app/                            # Rutas, layouts y tema (globals.css)
+│       ├── components/
+│       │   ├── ui/                         # Genéricos y reutilizables: Boton, Icono, Aviso, Tarjeta,
+│       │   │                               #   CampoTexto, CampoSelect, Vacio, BarraCarga, Pildora
+│       │   ├── auth/                       # BarraUsuario, FormularioLogin (página /login)
+│       │   ├── layout/                     # Cabecera, Marca, EstadoBackend
+│       │   └── productos/                  # Del dominio: SeccionProductos (une todo), TarjetaFormulario,
+│       │                                   #   TarjetaLista, FormularioProducto, TablaProductos,
+│       │                                   #   FilaProducto, ChipTipo
+│       ├── hooks/                          # useProductos: estado de la lista y sus operaciones
+│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas e íconos)
 │       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
 │       └── types/                          # Tipos TypeScript (producto.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
@@ -112,6 +120,15 @@ No hay configurados aún puertos personalizados, perfiles ni variables de entorn
 
 ## Cómo ejecutar
 
+### Primera vez (con login)
+
+```bash
+cp .env.example .env     # completar PIPO_ADMIN_PASSWORD (8 a 72 caracteres) y PIPO_JWT_SECRET (mínimo 32)
+./dev.sh
+```
+
+Abrir `http://localhost:3000`: sin sesión redirige a `/login`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
+
 ### Todo junto (backend + front)
 
 ```bash
@@ -137,6 +154,8 @@ java -jar target/pipo-0.0.1-SNAPSHOT.jar
 La API queda en `http://localhost:8080`; probar con `curl http://localhost:8080/api/ping`.
 
 ### Front (Next.js)
+
+Diseño: Materialize CSS 1.0 instalado por npm (sin CDN), íconos con `material-icons` y fuentes con `@fontsource` (Bricolage Grotesque para títulos, Figtree para texto), todo local. El tema (paleta tomate / albahaca / corteza, cabecera de mantel a cuadros) está en `frontend/src/app/globals.css`, que se carga después de Materialize para sobrescribirlo.
 
 Requiere Node 20.9 o superior (ver `node -v`; con nvm: `nvm install --lts`).
 

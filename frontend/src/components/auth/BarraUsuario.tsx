@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Boton from "@/components/ui/Boton";
+import Pildora from "@/components/ui/Pildora";
 import { getYo, logout } from "@/services/api";
 import type { Usuario } from "@/types/usuario";
 
@@ -29,9 +31,13 @@ export default function BarraUsuario() {
   }
 
   return (
-    <p>
-      {usuario.username} ({NOMBRE_ROL[usuario.rol]}){" "}
-      <button onClick={cerrarSesion}>Cerrar sesión</button>
-    </p>
+    <div className="barra-usuario">
+      <Pildora icono="person">
+        {usuario.username} ({NOMBRE_ROL[usuario.rol]})
+      </Pildora>
+      <Boton variante="secundario" chico icono="logout" onClick={cerrarSesion}>
+        Cerrar sesión
+      </Boton>
+    </div>
   );
 }
