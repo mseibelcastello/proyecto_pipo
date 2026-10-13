@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.proyecto.pipo.exception.CredencialesInvalidasException;
+import com.proyecto.pipo.exception.DemasiadosIntentosException;
 import com.proyecto.pipo.exception.ProductoNoEncontradoException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +38,18 @@ public class ManejadorErrores {
 	public Map<String, String> cuerpoIlegible(HttpMessageNotReadableException ex) {
 		log.warn("Cuerpo de petición ilegible ({})", ex.getClass().getSimpleName());
 		return Map.of("general", "El cuerpo de la petición no es válido. Revisá el formato y que el tipo sea PIZZA o EMPANADA");
+	}
+
+	@ExceptionHandler(CredencialesInvalidasException.class)
+	@ResponseStatus(HttpStatus.UNAUTHORIZED)
+	public Map<String, String> credencialesInvalidas(CredencialesInvalidasException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(DemasiadosIntentosException.class)
+	@ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+	public Map<String, String> demasiadosIntentos(DemasiadosIntentosException ex) {
+		return Map.of("general", ex.getMessage());
 	}
 
 	@ExceptionHandler(ProductoNoEncontradoException.class)

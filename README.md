@@ -160,6 +160,30 @@ Levantar también el backend para que el front pueda consumir la API.
 
 En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 
+## Autenticación
+
+Toda la API exige estar logueado, salvo `POST /api/auth/login` y `POST /api/auth/logout`. El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
+
+| Endpoint | Descripción |
+|----------|-------------|
+| `POST /api/auth/login` | Recibe `{username, password}`, responde `{username, rol}` y crea la cookie. Tras 5 fallos seguidos de un usuario, bloquea ese usuario 15 minutos (429) |
+| `POST /api/auth/logout` | Borra la cookie |
+| `GET /api/auth/me` | Devuelve el usuario logueado |
+
+Roles: `ADMIN`, `DUENIO`, `COCINA`. Por ahora todos pueden usar toda la API; las restricciones por rol se agregan con `@PreAuthorize`.
+
+Variables de entorno:
+
+| Variable | Uso |
+|----------|-----|
+| `PIPO_JWT_SECRET` | Clave de firma, mínimo 32 caracteres. Obligatoria fuera de `dev`; en `dev` se genera una al azar y las sesiones se pierden al reiniciar |
+| `PIPO_ADMIN_USER` / `PIPO_ADMIN_PASSWORD` | Primer usuario `ADMIN` (8 a 72 caracteres), se crea solo si no hay usuarios. En `dev`, si no se define la contraseña, se genera una y se muestra una vez en el log (`Usuario inicial creado`) |
+| `PIPO_CORS_ORIGINS` | Orígenes permitidos por CORS |
+
+En `prod` la cookie es `Secure` (solo viaja por HTTPS). En el perfil `test` la seguridad está abierta para no romper los tests existentes; quien escriba tests de seguridad debe quitar esa cadena (`SecurityConfig.filtrosAbiertos`).
+
+En el front, `src/proxy.ts` manda a `/login` si no hay cookie (chequeo optimista: el backend es quien valida el token) y `src/services/api.ts` vuelve al login ante cualquier 401.
+
 ## Control de versiones
 
 - `.gitignore` excluye `target/`, `data/` y `*.db`, `HELP.md`, `.mvn/wrapper/maven-wrapper.jar` y archivos de IDEs (IntelliJ, Eclipse/STS, NetBeans, VS Code).
