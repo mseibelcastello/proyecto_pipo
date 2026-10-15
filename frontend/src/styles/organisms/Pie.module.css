@@ -1,0 +1,32 @@
+.pie {
+  margin-top: 24px;
+  background: var(--papel);
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+/* Celular: el nombre y la descripción van uno debajo del otro. */
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-width: var(--ancho-pagina);
+  margin: 0 auto;
+  padding: 14px var(--margen-pagina);
+}
+
+.nombre {
+  color: var(--tomate);
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 640px) {
+  .contenido {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding-block: 16px;
+  }
+}

@@ -1,0 +1,52 @@
+/* Celular: sin tabla, los encabezados se ocultan (siguen disponibles para lectores de pantalla)
+   y cada fila se dibuja como una tarjeta. Desde 640px es una tabla común. */
+.tabla,
+.tabla tbody {
+  display: block;
+  width: 100%;
+}
+
+.encabezado {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.columna {
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .tabla {
+    display: table;
+    border-collapse: collapse;
+  }
+
+  .tabla tbody {
+    display: table-row-group;
+  }
+
+  .encabezado {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .columna {
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--tinta);
+    color: var(--tinta-suave);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .precio {
+    text-align: right;
+  }
+}

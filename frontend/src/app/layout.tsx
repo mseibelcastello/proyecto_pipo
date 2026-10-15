@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import Pie from "@/components/layout/Pie";
+import type { Metadata, Viewport } from "next";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -7,13 +6,17 @@ export const metadata: Metadata = {
   description: "Fábrica de pizzas y empanadas",
 };
 
+// Pantalla completa del dispositivo y color de la barra del navegador en el celular.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#c42b1a",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es">
-      <body>
-        {children}
-        <Pie />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

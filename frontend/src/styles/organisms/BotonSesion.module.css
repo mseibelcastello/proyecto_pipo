@@ -1,0 +1,18 @@
+.sesion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* En pantallas angostas queda solo el botón. */
+.usuario {
+  display: none;
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 480px) {
+  .usuario {
+    display: inline;
+  }
+}

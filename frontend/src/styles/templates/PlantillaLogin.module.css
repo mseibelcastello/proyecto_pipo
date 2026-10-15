@@ -1,0 +1,6 @@
+/* El contenido ocupa el espacio que dejan la cabecera y el pie, y queda en el centro. */
+.principal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

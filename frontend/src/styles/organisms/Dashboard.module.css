@@ -1,0 +1,23 @@
+.titulo {
+  margin: 0 0 16px;
+  font-size: clamp(1.375rem, 4vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Cifras del panel */
+/* Celular: dos cifras por fila. Desde 768px: las cuatro en una sola fila. */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+@media (min-width: 768px) {
+  .datos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+}

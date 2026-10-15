@@ -1,0 +1,83 @@
+/* Celular: cada producto es una tarjeta apilada. Desde 640px vuelve a ser una fila de la tabla. */
+.fila {
+  display: block;
+  padding: 12px 0;
+  border-top: 1px solid var(--linea);
+}
+
+.editando {
+  background: var(--corteza-claro);
+}
+
+.celda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+/* El nombre de la etiqueta ("Tipo", "Precio") aparece solo en la versión de tarjeta. */
+.celda[data-etiqueta]::before {
+  content: attr(data-etiqueta);
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+.nombre {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.precio {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.acciones {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding-top: 8px;
+}
+
+.confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .fila {
+    display: table-row;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .celda {
+    display: table-cell;
+    padding: 12px;
+    border-top: 1px solid var(--linea);
+    vertical-align: middle;
+  }
+
+  .celda[data-etiqueta]::before {
+    content: none;
+  }
+
+  .precio {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .acciones {
+    padding-top: 12px;
+    white-space: nowrap;
+  }
+
+  .acciones > * + * {
+    margin-left: 8px;
+  }
+}

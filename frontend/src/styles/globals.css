@@ -1,10 +1,11 @@
 /*
  * Base de Pipo: variables de diseño y estilos generales del documento.
- * Los estilos de cada componente van en su propio archivo (Componente.module.css), en esta misma carpeta:
- * styles/layout/ para la estructura de la página y styles/ui/ para las piezas reutilizables.
+ * Los estilos de cada componente van en su propio archivo (Componente.module.css), en la carpeta
+ * que corresponde a su nivel de Atomic Design: styles/atoms, molecules, organisms y templates.
  *
- * Los componentes que todavía no tienen estilos conservan clases sueltas en el HTML (tarjeta, boton, campo,
- * aviso, tabla, tipo...). Cuando se estile uno, esas clases se pasan a su .module.css.
+ * Responsive, de lo chico a lo grande ("mobile first"): los estilos base son para el celular y se
+ * amplían con media queries "min-width". Puntos de corte que se usan en todo el proyecto:
+ *   480px  celulares grandes     768px  tablets     1024px  computadoras
  */
 
 :root {
@@ -23,9 +24,25 @@
   --tinta-suave: #6b625c;
   --linea: #e4e1d9;
 
-  /* Medidas */
+  /* Medidas: el margen de la página y el espacio vertical crecen con la pantalla */
   --ancho-pagina: 1100px;
-  --margen-pagina: 24px;
+  --margen-pagina: 16px;
+  --espacio-vertical: 20px;
+  --radio: 12px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --margen-pagina: 24px;
+    --espacio-vertical: 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --margen-pagina: 32px;
+    --espacio-vertical: 32px;
+  }
 }
 
 *,
@@ -34,13 +51,17 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   margin: 0;
   background-color: var(--fondo);
-  /* Fondo tranquilo: tres resplandores suaves y muy tenues (masa, albahaca y tomate) suaves, sin animar. */
+  /* Fondo tranquilo: tres resplandores suaves y muy tenues (masa, albahaca y tomate), sin animar. */
   background-image:
     radial-gradient(60rem 36rem at 8% -8%, rgb(217 154 43 / 16%), transparent 65%),
     radial-gradient(52rem 34rem at 100% 4%, rgb(31 90 59 / 11%), transparent 65%),
@@ -58,7 +79,7 @@ body > main {
   width: 100%;
   max-width: var(--ancho-pagina);
   margin: 0 auto;
-  padding: 32px var(--margen-pagina);
+  padding: var(--espacio-vertical) var(--margen-pagina);
 }
 
 :focus-visible {

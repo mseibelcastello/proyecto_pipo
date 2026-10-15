@@ -1,0 +1,17 @@
+/* Celular: los botones ocupan todo el ancho y se apilan. Desde 480px quedan uno al lado del otro. */
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mensaje {
+  margin-top: 16px;
+}
+
+@media (min-width: 480px) {
+  .acciones {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

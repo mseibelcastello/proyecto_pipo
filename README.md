@@ -16,7 +16,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 | Paquete base       | `com.proyecto.pipo`                     |
 | Base de datos      | SQLite (archivo `data/database.db`) con Spring Data JPA / Hibernate 7 |
 | Front              | Next.js 16 + React 19 + TypeScript (npm) |
-| Estilos            | Ninguno por ahora: se empieza de cero en `frontend/src/app/globals.css` |
+| Estilos            | CSS Modules propios (sin librerías), responsive, en `frontend/src/styles/` |
 | Node.js            | 24 LTS (mínimo 20.9), instalado con nvm |
 
 ## Dependencias
@@ -42,23 +42,24 @@ Plugins de build:
 
 ```
 proyecto_pipo/
-├── frontend/                               # Front en Next.js (App Router, src/)
+├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
 │   └── src/
-│       ├── app/                            # Rutas: / (panel), /productos y /login
+│       ├── app/                            # Páginas (rutas): / (panel), /productos y /login
 │       ├── components/
-│       │   ├── ui/                         # Genéricos y reutilizables: Boton, BotonEnlace, MenuHamburguesa, ItemMenu, Aviso, Tarjeta, TarjetaDato, FranjaCuadros,
-│       │   │                               #   CampoTexto, CampoSelect, Vacio, BarraCarga, Pildora
-│       │   ├── dashboard/                  # Dashboard (pantalla de inicio), UltimosProductos
-│       │   ├── auth/                       # BotonSesion, CuadroLogin, FormularioLogin (página /login)
-│       │   ├── layout/                     # Pagina (cabecera + contenido), Cabecera, Marca, Pie, MenuNavegacion
-│       │   └── productos/                  # Del dominio: SeccionProductos (une todo), TarjetaFormulario,
-│       │                                   #   TarjetaLista, FormularioProducto, TablaProductos,
-│       │                                   #   FilaProducto, ChipTipo
-│       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente (layout/, ui/)
+│       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), ItemMenu, Entrada,
+│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros
+│       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
+│       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto
+│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca), Pie, MenuNavegacion, BotonSesion,
+│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, TablaProductos,
+│       │   │                               #   PanelListaProductos, SeccionProductos, Dashboard, UltimosProductos
+│       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin
+│       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
+│       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
 │       ├── hooks/                          # useProductos: estado de la lista y sus operaciones
 │       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas), resumen.ts (cifras del panel)
 │       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
-│       └── types/                          # Tipos TypeScript (producto.ts)
+│       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
 ├── dev.sh                                  # Levanta backend y front juntos
 ├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
@@ -159,7 +160,11 @@ La API queda en `http://localhost:8080`; probar con `curl http://localhost:8080/
 
 ### Front (Next.js)
 
-Estilos: se empezó de cero y se va sumando de a poco. Todo el CSS vive en `frontend/src/styles/`, separado de los componentes: `globals.css` (variables de diseño y base del documento) y un `Componente.module.css` por componente, en `styles/layout/` y `styles/ui/` (mismas subcarpetas que `components/`). Cada componente los importa con `import styles from "@/styles/ui/Pildora.module.css"`, y cualquier componente puede reutilizar el módulo de otro. Ya estilados: `Cabecera`, `Marca`, `Pie`, `FranjaCuadros` (la franja de cuadros de mantel, usada en cabecera y pie), `Boton`, `BotonEnlace`, `MenuHamburguesa`, `ItemMenu`, `BotonSesion`, `Tarjeta`, `TarjetaDato`, `ChipTipo`, `CampoTexto` y `CampoSelect` (comparten `Campo.module.css`), `Aviso`, el login (`CuadroLogin`), el panel y `Pildora`. La cabecera tiene el menú hamburguesa a la izquierda (`MenuNavegacion`, donde se suma una opción por cada pantalla nueva) y el botón de sesión a la derecha (`BotonSesion`: usuario y "Cerrar sesión"). El resto conserva clases sueltas en el HTML, para pasarlas a su módulo cuando les toque.
+Organización (Atomic Design): los componentes se arman de abajo hacia arriba. Los **átomos** son las piezas mínimas, las **moléculas** combinan átomos, los **organismos** son secciones completas, las **plantillas** definen la estructura de una pantalla y las **páginas** (`src/app/`) juntan una plantilla con sus organismos. Un componente solo usa componentes del mismo nivel o de uno inferior.
+
+Estilos: todo el CSS vive en `frontend/src/styles/`, separado de los componentes y con las mismas carpetas (`atoms/`, `molecules/`, `organisms/`, `templates/`). `globals.css` tiene las variables de diseño (colores, márgenes, radio) y la base del documento; cada componente tiene su `Componente.module.css` y lo importa con `import styles from "@/styles/atoms/Chip.module.css"`. Cualquier componente puede reutilizar el módulo de otro.
+
+Responsive (mobile first): los estilos base son para el celular y se amplían con media queries `min-width` en tres puntos de corte: 480px (celulares grandes), 768px (tablets) y 1024px (computadoras). Por ejemplo: el margen de la página crece con la pantalla; en el celular la tabla de productos se muestra como tarjetas y desde 640px como tabla; el formulario y la lista de productos van apilados y desde 1024px lado a lado; las cifras del panel van de dos en dos y desde 768px en una fila; los botones son más altos en pantallas táctiles y los campos usan texto de 16px para que el iPhone no haga zoom.
 
 Requiere Node 20.9 o superior (ver `node -v`; con nvm: `nvm install --lts`).
 

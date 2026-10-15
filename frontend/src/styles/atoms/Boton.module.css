@@ -1,0 +1,80 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none; /* también se usa en enlaces (Boton con href) */
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primario {
+  background: var(--tomate);
+  color: #fff;
+}
+
+.primario:hover:not(:disabled) {
+  background: var(--tomate-hondo);
+}
+
+.secundario {
+  border-color: var(--tinta);
+  background: transparent;
+  color: var(--tinta);
+}
+
+.secundario:hover:not(:disabled) {
+  background: rgb(33 28 25 / 7%);
+}
+
+.peligro {
+  background: var(--tomate-hondo);
+  color: #fff;
+}
+
+.peligro:hover:not(:disabled) {
+  background: var(--tinta);
+}
+
+/* Versión compacta, para tablas y barras. */
+.chico {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
+
+/* Ocupa todo el ancho del contenedor. */
+.bloque {
+  display: flex;
+  width: 100%;
+}
+
+/* En pantallas táctiles los botones son más altos, para tocarlos con el dedo. */
+@media (pointer: coarse) {
+  .boton {
+    min-height: 44px;
+  }
+
+  .chico {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton {
+    transition: none;
+  }
+}

@@ -1,0 +1,5 @@
+.error {
+  color: var(--tomate-hondo);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

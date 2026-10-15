@@ -1,5 +1,5 @@
-import Pagina from "@/components/layout/Pagina";
-import SeccionProductos from "@/components/productos/SeccionProductos";
+import PlantillaPanel from "@/components/templates/PlantillaPanel";
+import SeccionProductos from "@/components/organisms/SeccionProductos";
 
 export const metadata = {
   title: "Productos - Pipo",
@@ -7,8 +7,8 @@ export const metadata = {
 
 export default function Productos() {
   return (
-    <Pagina>
+    <PlantillaPanel>
       <SeccionProductos />
-    </Pagina>
+    </PlantillaPanel>
   );
 }

@@ -1,10 +1,10 @@
-import Dashboard from "@/components/dashboard/Dashboard";
-import Pagina from "@/components/layout/Pagina";
+import PlantillaPanel from "@/components/templates/PlantillaPanel";
+import Dashboard from "@/components/organisms/Dashboard";
 
 export default function Inicio() {
   return (
-    <Pagina>
+    <PlantillaPanel>
       <Dashboard />
-    </Pagina>
+    </PlantillaPanel>
   );
 }
