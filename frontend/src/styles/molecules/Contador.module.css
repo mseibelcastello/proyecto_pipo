@@ -1,0 +1,18 @@
+.contador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.contador > button {
+  min-width: 52px;
+  padding: 0;
+  font-size: 1.5rem;
+}
+
+.numero {
+  width: 5rem;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+}

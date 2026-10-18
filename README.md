@@ -44,19 +44,19 @@ Plugins de build:
 proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
 │   └── src/
-│       ├── app/                            # Páginas (rutas): / (panel), /productos y /login
+│       ├── app/                            # Páginas (rutas): / (panel), /productos (opciones), /productos/lista, /productos/nuevo, /productos/editar y /productos/eliminar (con su /[id]), /stock y /login
 │       ├── components/
-│       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), ItemMenu, Entrada,
+│       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
 │       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros
 │       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
-│       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto
-│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca), Pie, MenuNavegacion, BotonSesion,
-│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, TablaProductos,
-│       │   │                               #   PanelListaProductos, SeccionProductos, Dashboard, UltimosProductos
-│       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin
+│       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto, Opcion, Contador, FilaStock
+│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion, BotonSesion,
+│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, OpcionesProductos, ListaProductos,
+│       │   │                               #   NuevoProducto, EditarProducto, EliminarProducto, StockDelDia, Dashboard, UltimosProductos
+│       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
 │       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
 │       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
-│       ├── hooks/                          # useProductos: estado de la lista y sus operaciones
+│       ├── hooks/                          # useProductos (lista de productos) y useStock (stock de hoy)
 │       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas), resumen.ts (cifras del panel)
 │       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
 │       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
@@ -92,10 +92,11 @@ proyecto_pipo/
             ├── PipoApplicationTests.java   # Test de carga del contexto
             └── controller/
                 ├── PingControllerTests.java
-                └── ProductoControllerTests.java
+                ├── ProductoControllerTests.java
+                └── StockControllerTests.java
 ```
 
-Hay tests de validación (`ProductoRequestTests`, límites del `POST` en `ProductoControllerTests`), de lógica del servicio con el repositorio simulado (`ProductoServiceTests`, sin levantar Spring) y de las restricciones de la tabla con `@DataJpaTest` (`RestriccionesProductoTests`). SQLite impone `NOT NULL` y el `CHECK` del tipo, pero **no** la longitud del `varchar(100)` ni los decimales: esos límites los garantiza `ProductoRequest`.
+Hay tests de validación (`ProductoRequestTests`, límites del `POST` en `ProductoControllerTests`), de lógica del servicio con el repositorio simulado (`ProductoServiceTests`, sin levantar Spring) y de las restricciones de la tabla con `@DataJpaTest` (`RestriccionesProductoTests`). Del stock diario: `StockServiceTests` (carga, recarga conservando lo vendido, copiar el día anterior y descontar), `StockDiarioRepositoryTests` (el descuento atómico no baja de cero y no hay dos filas del mismo producto en un día) y `StockControllerTests` (`GET`/`PUT /api/stock`, `POST /api/stock/copiar-ayer` y sus errores). SQLite impone `NOT NULL` y el `CHECK` del tipo, pero **no** la longitud del `varchar(100)` ni los decimales: esos límites los garantiza `ProductoRequest`.
 
 Los tests usan su propia base (`target/test.db`, definida en `src/test/resources/config/application.properties`) para no tocar `data/database.db`.
 
@@ -164,7 +165,7 @@ Organización (Atomic Design): los componentes se arman de abajo hacia arriba. L
 
 Estilos: todo el CSS vive en `frontend/src/styles/`, separado de los componentes y con las mismas carpetas (`atoms/`, `molecules/`, `organisms/`, `templates/`). `globals.css` tiene las variables de diseño (colores, márgenes, radio) y la base del documento; cada componente tiene su `Componente.module.css` y lo importa con `import styles from "@/styles/atoms/Chip.module.css"`. Cualquier componente puede reutilizar el módulo de otro.
 
-Responsive (mobile first): los estilos base son para el celular y se amplían con media queries `min-width` en tres puntos de corte: 480px (celulares grandes), 768px (tablets) y 1024px (computadoras). Por ejemplo: el margen de la página crece con la pantalla; en el celular la tabla de productos se muestra como tarjetas y desde 640px como tabla; el formulario y la lista de productos van apilados y desde 1024px lado a lado; las cifras del panel van de dos en dos y desde 768px en una fila; los botones son más altos en pantallas táctiles y los campos usan texto de 16px para que el iPhone no haga zoom.
+Responsive (mobile first): los estilos base son para el celular y se amplían con media queries `min-width` en tres puntos de corte: 480px (celulares grandes), 768px (tablets) y 1024px (computadoras). Por ejemplo: el margen de la página crece con la pantalla; las opciones de Productos van apiladas y desde 640px de a dos; las cifras del panel van de dos en dos y desde 768px en una fila; los botones son más altos en pantallas táctiles y los campos usan texto de 16px para que el iPhone no haga zoom.
 
 Requiere Node 20.9 o superior (ver `node -v`; con nvm: `nvm install --lts`).
 

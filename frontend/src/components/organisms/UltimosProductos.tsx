@@ -16,7 +16,7 @@ export default function UltimosProductos({ productos }: Props) {
     <Tarjeta
       titulo="Últimos productos"
       acciones={
-        <Boton href="/productos" variante="secundario" chico>
+        <Boton href="/productos/lista" variante="secundario" chico>
           Ver todos
         </Boton>
       }

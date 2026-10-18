@@ -1,19 +1,30 @@
+/* Subtarjeta, igual que la cabecera. */
 .pie {
-  margin-top: 24px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
   background: var(--papel);
+  box-shadow: 0 2px 8px rgb(33 28 25 / 5%);
   color: var(--tinta-suave);
   font-size: 0.875rem;
+}
+
+.franja {
+  overflow: hidden;
+  border-radius: calc(var(--radio-tarjeta) - 1px) calc(var(--radio-tarjeta) - 1px) 0 0;
 }
 
 /* Celular: el nombre y la descripción van uno debajo del otro. */
 .contenido {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  max-width: var(--ancho-pagina);
-  margin: 0 auto;
-  padding: 14px var(--margen-pagina);
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .nombre {
@@ -24,9 +35,9 @@
 @media (min-width: 640px) {
   .contenido {
     flex-direction: row;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 4px 24px;
-    padding-block: 16px;
+    padding: 16px 20px;
   }
 }

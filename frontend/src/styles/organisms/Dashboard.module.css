@@ -5,6 +5,11 @@
   letter-spacing: -0.02em;
 }
 
+/* Acceso grande a la carga del stock del día */
+.acceso {
+  margin-bottom: 20px;
+}
+
 /* Cifras del panel */
 /* Celular: dos cifras por fila. Desde 768px: las cuatro en una sola fila. */
 .datos {

@@ -5,6 +5,7 @@ import styles from "@/styles/atoms/Boton.module.css";
 type Comunes = {
   variante?: "primario" | "secundario" | "peligro";
   chico?: boolean; // versión compacta para usar dentro de tablas y barras
+  grande?: boolean; // versión más alta y ancha, para las acciones principales
   bloque?: boolean; // ocupa todo el ancho disponible
 };
 
@@ -15,11 +16,12 @@ type PropsEnlace = Comunes & { href: string; children: ReactNode };
 export default function Boton({
   variante = "primario",
   chico = false,
+  grande = false,
   bloque = false,
   ...props
 }: PropsBoton | PropsEnlace) {
   const clases = (extra?: string) =>
-    [styles.boton, styles[variante], chico && styles.chico, bloque && styles.bloque, extra]
+    [styles.boton, styles[variante], chico && styles.chico, grande && styles.grande, bloque && styles.bloque, extra]
       .filter(Boolean)
       .join(" ");
 

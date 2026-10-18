@@ -3,12 +3,14 @@ package com.proyecto.pipo.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.proyecto.pipo.dto.ProductoRequest;
 import com.proyecto.pipo.dto.ProductoResponse;
 import com.proyecto.pipo.exception.ProductoNoEncontradoException;
 import com.proyecto.pipo.model.Producto;
 import com.proyecto.pipo.repository.ProductoRepository;
+import com.proyecto.pipo.repository.StockDiarioRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ProductoService {
 
 	private final ProductoRepository repository;
+	private final StockDiarioRepository stockRepository;
 
 	public List<ProductoResponse> listar() {
 		return repository.findAll().stream().map(ProductoResponse::de).toList();
@@ -43,10 +46,13 @@ public class ProductoService {
 		return ProductoResponse.de(guardado);
 	}
 
+	// También borra su stock: una fila de stock no puede quedar apuntando a un producto que no existe.
+	@Transactional
 	public void eliminar(Long id) {
 		if (!repository.existsById(id)) {
 			throw new ProductoNoEncontradoException(id);
 		}
+		stockRepository.deleteByProductoId(id);
 		repository.deleteById(id);
 		log.info("Producto eliminado id={}", id);
 	}

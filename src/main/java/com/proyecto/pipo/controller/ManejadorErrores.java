@@ -10,9 +10,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.proyecto.pipo.exception.CantidadInferiorAVendidoException;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
 import com.proyecto.pipo.exception.DemasiadosIntentosException;
 import com.proyecto.pipo.exception.ProductoNoEncontradoException;
+import com.proyecto.pipo.exception.SinStockPrevioException;
+import com.proyecto.pipo.exception.StockInsuficienteException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -56,6 +59,25 @@ public class ManejadorErrores {
 	@ResponseStatus(HttpStatus.NOT_FOUND)
 	public Map<String, String> noEncontrado(ProductoNoEncontradoException ex) {
 		log.warn("{}", ex.getMessage());
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(CantidadInferiorAVendidoException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	public Map<String, String> inferiorAVendido(CantidadInferiorAVendidoException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(StockInsuficienteException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public Map<String, String> stockInsuficiente(StockInsuficienteException ex) {
+		log.warn("{}", ex.getMessage());
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(SinStockPrevioException.class)
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	public Map<String, String> sinStockPrevio(SinStockPrevioException ex) {
 		return Map.of("general", ex.getMessage());
 	}
 

@@ -1,7 +1,4 @@
-"use client";
-
-import { useState } from "react";
-import Boton from "@/components/atoms/Boton";
+import Link from "next/link";
 import { formatearPrecio } from "@/lib/formato";
 import styles from "@/styles/molecules/FilaProducto.module.css";
 import type { Producto } from "@/types/producto";
@@ -9,61 +6,33 @@ import ChipTipo from "./ChipTipo";
 
 type Props = {
   producto: Producto;
-  editando: boolean;
-  onEditar: (producto: Producto) => void;
-  onEliminar: (id: number) => Promise<boolean>;
+  href?: string; // si se pasa, la fila se puede tocar para ir a esa acción
 };
 
-// Una fila de la tabla de productos. En celulares cada fila se convierte en una tarjeta.
-export default function FilaProducto({ producto, editando, onEditar, onEliminar }: Props) {
-  const [confirmando, setConfirmando] = useState(false);
-
-  async function confirmarEliminar() {
-    await onEliminar(producto.id);
-    setConfirmando(false);
-  }
+// Un producto en la lista: nombre, tipo y precio.
+export default function FilaProducto({ producto, href }: Props) {
+  const contenido = (
+    <>
+      <span className={styles.nombre}>{producto.nombre}</span>
+      <ChipTipo tipo={producto.tipo} />
+      <span className={styles.precio}>{formatearPrecio(producto.precio)}</span>
+      {href && (
+        <span className={styles.flecha} aria-hidden="true">
+          ›
+        </span>
+      )}
+    </>
+  );
 
   return (
-    <tr className={`${styles.fila}${editando ? ` ${styles.editando}` : ""}`}>
-      <td className={`${styles.celda} ${styles.nombre}`}>{producto.nombre}</td>
-      <td className={styles.celda} data-etiqueta="Tipo">
-        <ChipTipo tipo={producto.tipo} />
-      </td>
-      <td className={`${styles.celda} ${styles.precio}`} data-etiqueta="Precio">
-        {formatearPrecio(producto.precio)}
-      </td>
-      <td className={`${styles.celda} ${styles.acciones}`}>
-        {confirmando ? (
-          <span className={styles.confirmar}>
-            <span>¿Eliminar?</span>
-            <Boton variante="peligro" chico onClick={confirmarEliminar}>
-              Sí, eliminar
-            </Boton>
-            <Boton variante="secundario" chico onClick={() => setConfirmando(false)}>
-              No
-            </Boton>
-          </span>
-        ) : (
-          <>
-            <Boton
-              variante="secundario"
-              chico
-              onClick={() => onEditar(producto)}
-              aria-label={`Editar ${producto.nombre}`}
-            >
-              Editar
-            </Boton>
-            <Boton
-              variante="secundario"
-              chico
-              onClick={() => setConfirmando(true)}
-              aria-label={`Eliminar ${producto.nombre}`}
-            >
-              Eliminar
-            </Boton>
-          </>
-        )}
-      </td>
-    </tr>
+    <li className={styles.item}>
+      {href ? (
+        <Link href={href} className={`${styles.fila} ${styles.tocable}`}>
+          {contenido}
+        </Link>
+      ) : (
+        <div className={styles.fila}>{contenido}</div>
+      )}
+    </li>
   );
 }

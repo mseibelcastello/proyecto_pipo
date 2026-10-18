@@ -96,11 +96,11 @@ export default function FormularioProducto({ producto, onGuardado, onCancelar }:
       {errores.general && <Aviso variante="error">{errores.general}</Aviso>}
 
       <div className={styles.acciones}>
-        <Boton type="submit" disabled={enviando}>
+        <Boton type="submit" grande disabled={enviando}>
           {enviando ? "Guardando..." : editando ? "Guardar cambios" : "Agregar producto"}
         </Boton>
         {editando && (
-          <Boton variante="secundario" onClick={onCancelar} disabled={enviando}>
+          <Boton variante="secundario" grande onClick={onCancelar} disabled={enviando}>
             Cancelar
           </Boton>
         )}

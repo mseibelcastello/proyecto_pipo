@@ -27,12 +27,16 @@ import com.proyecto.pipo.exception.ProductoNoEncontradoException;
 import com.proyecto.pipo.model.Producto;
 import com.proyecto.pipo.model.TipoProducto;
 import com.proyecto.pipo.repository.ProductoRepository;
+import com.proyecto.pipo.repository.StockDiarioRepository;
 
 @ExtendWith(MockitoExtension.class)
 class ProductoServiceTests {
 
 	@Mock
 	private ProductoRepository repository;
+
+	@Mock
+	private StockDiarioRepository stockRepository;
 
 	@InjectMocks
 	private ProductoService service;
@@ -149,6 +153,15 @@ class ProductoServiceTests {
 	}
 
 	@Test
+	void eliminarTambienBorraSuStock() {
+		when(repository.existsById(1L)).thenReturn(true);
+
+		service.eliminar(1L);
+
+		verify(stockRepository).deleteByProductoId(1L);
+	}
+
+	@Test
 	void eliminarFallaSiNoExiste() {
 		when(repository.existsById(99L)).thenReturn(false);
 
@@ -156,6 +169,7 @@ class ProductoServiceTests {
 				.isInstanceOf(ProductoNoEncontradoException.class)
 				.hasMessage("No existe el producto 99");
 		verify(repository, never()).deleteById(any());
+		verify(stockRepository, never()).deleteByProductoId(any());
 	}
 
 }

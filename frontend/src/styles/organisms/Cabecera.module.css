@@ -1,5 +1,9 @@
+/* Subtarjeta: va dentro de la tarjeta grande de la plantilla. */
 .cabecera {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
   background: var(--papel);
+  box-shadow: 0 2px 8px rgb(33 28 25 / 5%);
 }
 
 .contenido {
@@ -7,10 +11,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  width: 100%;
-  max-width: var(--ancho-pagina);
-  margin: 0 auto;
-  padding: 10px var(--margen-pagina);
+  padding: 8px 12px 8px 8px;
 }
 
 .izquierda {
@@ -27,20 +28,23 @@
   gap: 8px 12px;
 }
 
-@media (min-width: 768px) {
-  .contenido {
-    padding-block: 14px;
-  }
-
-  .izquierda {
-    gap: 8px;
-  }
+.franja {
+  overflow: hidden;
+  border-radius: 0 0 calc(var(--radio-tarjeta) - 1px) calc(var(--radio-tarjeta) - 1px);
 }
 
-/* Marca: nombre y lema */
+/* Marca: el logo, el nombre y el lema */
 .marca {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.textos {
+  display: flex;
   flex-direction: column;
+  min-width: 0;
   line-height: 1.1;
 }
 
@@ -58,9 +62,19 @@
   font-size: 0.8125rem;
 }
 
-/* En celulares muy angostos queda solo el nombre, para dejar lugar al menú y a la sesión. */
-@media (max-width: 359px) {
+/* En celulares queda solo el nombre, para dejar lugar al menú y a la sesión. */
+@media (max-width: 479px) {
   .lema {
     display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .contenido {
+    padding: 10px 16px 10px 10px;
+  }
+
+  .izquierda {
+    gap: 8px;
   }
 }

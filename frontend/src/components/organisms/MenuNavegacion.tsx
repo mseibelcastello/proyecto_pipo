@@ -7,6 +7,7 @@ export default function MenuNavegacion() {
     <MenuHamburguesa etiqueta="Menú de navegación" lado="izquierda">
       <ItemMenu href="/">Inicio</ItemMenu>
       <ItemMenu href="/productos">Productos</ItemMenu>
+      <ItemMenu href="/stock">Stock</ItemMenu>
     </MenuHamburguesa>
   );
 }

@@ -19,6 +19,7 @@
   --corteza-claro: #f8e7bd;
   --corteza-hondo: #7a4b00;
   --fondo: #f6f5f1;
+  --hoja: #efebe0; /* tono de la tarjeta grande que contiene toda la página */
   --papel: #ffffff;
   --tinta: #211c19;
   --tinta-suave: #6b625c;
@@ -29,6 +30,7 @@
   --margen-pagina: 16px;
   --espacio-vertical: 20px;
   --radio: 12px;
+  --radio-tarjeta: 18px; /* tarjeta grande y subtarjetas de cabecera y pie */
 }
 
 @media (min-width: 768px) {
@@ -60,26 +62,12 @@ body {
   flex-direction: column;
   min-height: 100dvh;
   margin: 0;
+  padding: var(--margen-pagina);
   background-color: var(--fondo);
-  /* Fondo tranquilo: tres resplandores suaves y muy tenues (masa, albahaca y tomate), sin animar. */
-  background-image:
-    radial-gradient(60rem 36rem at 8% -8%, rgb(217 154 43 / 16%), transparent 65%),
-    radial-gradient(52rem 34rem at 100% 4%, rgb(31 90 59 / 11%), transparent 65%),
-    radial-gradient(64rem 40rem at 45% 115%, rgb(196 43 26 / 9%), transparent 65%);
   color: var(--tinta);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Cabecera, contenido y pie son hijos directos del body: el contenido ocupa el espacio que sobra
-   y empuja el pie hacia abajo. */
-body > main {
-  flex: 1;
-  width: 100%;
-  max-width: var(--ancho-pagina);
-  margin: 0 auto;
-  padding: var(--espacio-vertical) var(--margen-pagina);
 }
 
 :focus-visible {

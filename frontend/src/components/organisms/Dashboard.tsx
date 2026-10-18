@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import BarraCarga from "@/components/atoms/BarraCarga";
+import Opcion from "@/components/molecules/Opcion";
 import TarjetaDato from "@/components/molecules/TarjetaDato";
 import { formatearPrecio } from "@/lib/formato";
 import { resumirProductos, type Resumen } from "@/lib/resumen";
@@ -25,6 +26,10 @@ export default function Dashboard() {
   return (
     <div>
       <h2 className={styles.titulo}>Panel</h2>
+
+      <div className={styles.acceso}>
+        <Opcion href="/stock" titulo="Stock de hoy" descripcion="Cargar cuántas pizzas y empanadas hay para vender" />
+      </div>
 
       {estado.tipo === "cargando" && <BarraCarga descripcion="Cargando el panel" />}
 
