@@ -1,0 +1,73 @@
+.menu {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 10;
+  width: max-content;
+  min-width: 220px;
+  /* Nunca más ancho que la pantalla, descontando los márgenes. */
+  max-width: calc(100vw - 2 * var(--margen-pagina));
+  padding: 8px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--papel);
+  box-shadow: 0 8px 24px rgb(33 28 25 / 10%);
+}
+
+/* El panel se alinea con el borde del botón del lado indicado. */
+.izquierda {
+  left: 0;
+}
+
+.derecha {
+  right: 0;
+}
+
+/* Botón de tres rayas */
+.boton {
+  display: grid;
+  place-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.boton:hover {
+  background: rgb(33 28 25 / 6%);
+}
+
+.barra {
+  display: block;
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tinta);
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+/* Abierto: las tres rayas pasan a ser una cruz. */
+.abierto .barra:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.abierto .barra:nth-child(2) {
+  opacity: 0;
+}
+
+.abierto .barra:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra {
+    transition: none;
+  }
+}

@@ -1,0 +1,52 @@
+.opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 84px;
+  padding: 18px 20px;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.opcion:hover {
+  border-color: var(--tomate);
+  background: var(--tomate-claro);
+}
+
+.peligro:hover {
+  border-color: var(--tomate-hondo);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.titulo {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.descripcion {
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+}
+
+.flecha {
+  color: var(--tomate);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opcion {
+    transition: none;
+  }
+}

@@ -1,4 +1,5 @@
 import type { NuevoProducto, Producto } from "@/types/producto";
+import type { CantidadStock, StockItem } from "@/types/stock";
 import type { Usuario } from "@/types/usuario";
 
 // En el navegador se usan rutas relativas (/api/...): Next las reenvía al backend (ver next.config.ts).
@@ -110,6 +111,36 @@ export async function eliminarProducto(id: number): Promise<void> {
   if (!respuesta.ok) {
     throw new Error(`El backend respondió ${respuesta.status}`);
   }
+}
+
+// Pide o envía el stock de hoy. Un 400 o 404 trae el motivo del backend ({general: "..."}).
+async function pedirStock(url: string, init?: RequestInit): Promise<StockItem[]> {
+  const respuesta = await fetchApi(url, init);
+
+  if (respuesta.status === 400 || respuesta.status === 404) {
+    throw new ErrorValidacion(await leerErrores(respuesta));
+  }
+  if (!respuesta.ok) {
+    throw new Error(`El backend respondió ${respuesta.status}`);
+  }
+
+  return respuesta.json();
+}
+
+export function getStock(): Promise<StockItem[]> {
+  return pedirStock(`${API_URL}/api/stock`);
+}
+
+export function guardarStock(items: CantidadStock[]): Promise<StockItem[]> {
+  return pedirStock(`${API_URL}/api/stock`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items }),
+  });
+}
+
+export function copiarStockDeAyer(): Promise<StockItem[]> {
+  return pedirStock(`${API_URL}/api/stock/copiar-ayer`, { method: "POST" });
 }
 
 // Error del login (usuario o contraseña incorrectos, demasiados intentos): el mensaje viene del backend.

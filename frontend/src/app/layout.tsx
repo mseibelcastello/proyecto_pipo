@@ -1,12 +1,16 @@
-import type { Metadata } from "next";
-import "material-icons/iconfont/material-icons.css";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/figtree";
-import "./globals.css";
+import type { Metadata, Viewport } from "next";
+import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: "Pipo",
   description: "Fábrica de pizzas y empanadas",
+};
+
+// Pantalla completa del dispositivo y color de la barra del navegador en el celular.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#c42b1a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

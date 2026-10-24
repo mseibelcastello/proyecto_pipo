@@ -16,7 +16,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 | Paquete base       | `com.proyecto.pipo`                     |
 | Base de datos      | SQLite (archivo `data/database.db`) con Spring Data JPA / Hibernate 7 |
 | Front              | Next.js 16 + React 19 + TypeScript (npm) |
-| Estilos            | Materialize CSS 1.0.0 (desde CDN) + tema propio en `globals.css` |
+| Estilos            | CSS Modules propios (sin librerías), responsive, en `frontend/src/styles/` |
 | Node.js            | 24 LTS (mínimo 20.9), instalado con nvm |
 
 ## Dependencias
@@ -52,21 +52,24 @@ Después de traer cambios con `git pull` o `git merge`, correr `npm install` en 
 
 ```
 proyecto_pipo/
-├── frontend/                               # Front en Next.js (App Router, src/)
+├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
 │   └── src/
-│       ├── app/                            # Rutas, layouts y tema (globals.css)
+│       ├── app/                            # Páginas (rutas): / (panel), /productos (opciones), /productos/lista, /productos/nuevo, /productos/editar y /productos/eliminar (con su /[id]), /stock y /login
 │       ├── components/
-│       │   ├── ui/                         # Genéricos y reutilizables: Boton, Icono, Aviso, Tarjeta,
-│       │   │                               #   CampoTexto, CampoSelect, Vacio, BarraCarga, Pildora
-│       │   ├── auth/                       # BarraUsuario, FormularioLogin (página /login)
-│       │   ├── layout/                     # Cabecera, Marca, EstadoBackend
-│       │   └── productos/                  # Del dominio: SeccionProductos (une todo), TarjetaFormulario,
-│       │                                   #   TarjetaLista, FormularioProducto, TablaProductos,
-│       │                                   #   FilaProducto, ChipTipo
-│       ├── hooks/                          # useProductos: estado de la lista y sus operaciones
-│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas e íconos)
+│       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
+│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros
+│       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
+│       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto, Opcion, Contador, FilaStock
+│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion, BotonSesion,
+│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, OpcionesProductos, ListaProductos,
+│       │   │                               #   NuevoProducto, EditarProducto, EliminarProducto, StockDelDia, Dashboard, UltimosProductos
+│       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
+│       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
+│       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
+│       ├── hooks/                          # useProductos (lista de productos) y useStock (stock de hoy)
+│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas), resumen.ts (cifras del panel)
 │       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
-│       └── types/                          # Tipos TypeScript (producto.ts)
+│       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
 ├── dev.sh                                  # Levanta backend y front juntos
 ├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
@@ -99,10 +102,11 @@ proyecto_pipo/
             ├── PipoApplicationTests.java   # Test de carga del contexto
             └── controller/
                 ├── PingControllerTests.java
-                └── ProductoControllerTests.java
+                ├── ProductoControllerTests.java
+                └── StockControllerTests.java
 ```
 
-Hay tests de validación (`ProductoRequestTests`, límites del `POST` en `ProductoControllerTests`), de lógica del servicio con el repositorio simulado (`ProductoServiceTests`, sin levantar Spring) y de las restricciones de la tabla con `@DataJpaTest` (`RestriccionesProductoTests`). SQLite impone `NOT NULL` y el `CHECK` del tipo, pero **no** la longitud del `varchar(100)` ni los decimales: esos límites los garantiza `ProductoRequest`.
+Hay tests de validación (`ProductoRequestTests`, límites del `POST` en `ProductoControllerTests`), de lógica del servicio con el repositorio simulado (`ProductoServiceTests`, sin levantar Spring) y de las restricciones de la tabla con `@DataJpaTest` (`RestriccionesProductoTests`). Del stock diario: `StockServiceTests` (carga, recarga conservando lo vendido, copiar el día anterior y descontar), `StockDiarioRepositoryTests` (el descuento atómico no baja de cero y no hay dos filas del mismo producto en un día) y `StockControllerTests` (`GET`/`PUT /api/stock`, `POST /api/stock/copiar-ayer` y sus errores). SQLite impone `NOT NULL` y el `CHECK` del tipo, pero **no** la longitud del `varchar(100)` ni los decimales: esos límites los garantiza `ProductoRequest`.
 
 Los tests usan su propia base (`target/test.db`, definida en `src/test/resources/config/application.properties`) para no tocar `data/database.db`.
 
@@ -139,7 +143,7 @@ cp .env.example .env     # completar PIPO_ADMIN_PASSWORD (8 a 72 caracteres) y P
 ./dev.sh
 ```
 
-Abrir `http://localhost:3000`: sin sesión redirige a `/login`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
+Abrir `http://localhost:3000`: sin sesión redirige a `/login`; con sesión abre el panel de inicio (`/`), y la gestión de productos está en `/productos`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
 
 ### Todo junto (backend + front)
 
@@ -167,7 +171,11 @@ La API queda en `http://localhost:8080`; probar con `curl http://localhost:8080/
 
 ### Front (Next.js)
 
-Diseño: Materialize CSS 1.0.0 cargado desde internet (cdnjs, con `@import ... layer(materialize)` al principio de `globals.css`: así los estilos del tema siempre ganan, sin importar el orden de carga; sin conexión la página se ve sin estilos). Íconos con `material-icons` y fuentes con `@fontsource` (Bricolage Grotesque para títulos, Figtree para texto), esos sí instalados por npm y locales. El tema (paleta tomate / albahaca / corteza, cabecera de mantel a cuadros) está en `frontend/src/app/globals.css`, que se carga después de Materialize para sobrescribirlo.
+Organización (Atomic Design): los componentes se arman de abajo hacia arriba. Los **átomos** son las piezas mínimas, las **moléculas** combinan átomos, los **organismos** son secciones completas, las **plantillas** definen la estructura de una pantalla y las **páginas** (`src/app/`) juntan una plantilla con sus organismos. Un componente solo usa componentes del mismo nivel o de uno inferior.
+
+Estilos: todo el CSS vive en `frontend/src/styles/`, separado de los componentes y con las mismas carpetas (`atoms/`, `molecules/`, `organisms/`, `templates/`). `globals.css` tiene las variables de diseño (colores, márgenes, radio) y la base del documento; cada componente tiene su `Componente.module.css` y lo importa con `import styles from "@/styles/atoms/Chip.module.css"`. Cualquier componente puede reutilizar el módulo de otro.
+
+Responsive (mobile first): los estilos base son para el celular y se amplían con media queries `min-width` en tres puntos de corte: 480px (celulares grandes), 768px (tablets) y 1024px (computadoras). Por ejemplo: el margen de la página crece con la pantalla; las opciones de Productos van apiladas y desde 640px de a dos; las cifras del panel van de dos en dos y desde 768px en una fila; los botones son más altos en pantallas táctiles y los campos usan texto de 16px para que el iPhone no haga zoom.
 
 Requiere Node 20.9 o superior (ver `node -v`; con nvm: `nvm install --lts`).
 

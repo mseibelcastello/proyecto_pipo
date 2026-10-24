@@ -1,25 +1,10 @@
-import { Suspense } from "react";
-import BarraUsuario from "@/components/auth/BarraUsuario";
-import Cabecera from "@/components/layout/Cabecera";
-import EstadoBackend from "@/components/layout/EstadoBackend";
-import Pildora from "@/components/ui/Pildora";
-import SeccionProductos from "@/components/productos/SeccionProductos";
+import PlantillaPanel from "@/components/templates/PlantillaPanel";
+import Dashboard from "@/components/organisms/Dashboard";
 
-export default function Home() {
+export default function Inicio() {
   return (
-    <>
-      <Cabecera>
-        <div className="cabecera-lateral">
-          <BarraUsuario />
-          <Suspense fallback={<Pildora>Conectando con el backend...</Pildora>}>
-            <EstadoBackend />
-          </Suspense>
-        </div>
-      </Cabecera>
-
-      <main className="container principal">
-        <SeccionProductos />
-      </main>
-    </>
+    <PlantillaPanel>
+      <Dashboard />
+    </PlantillaPanel>
   );
 }

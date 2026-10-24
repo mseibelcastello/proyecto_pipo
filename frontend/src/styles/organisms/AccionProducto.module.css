@@ -1,0 +1,18 @@
+/* Pantallas de una acción sobre un producto (agregar, editar, eliminar). */
+.volver {
+  margin-top: 20px;
+}
+
+.botones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+@media (min-width: 480px) {
+  .botones {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

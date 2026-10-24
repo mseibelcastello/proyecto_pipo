@@ -1,0 +1,26 @@
+/* Aspecto compartido por Entrada y Selector. El texto es de 16px o más: así el iPhone no hace zoom al enfocar. */
+.control {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cdc8bd;
+  border-radius: 8px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+
+.control:hover {
+  border-color: var(--tinta-suave);
+}
+
+.control:focus {
+  outline: none;
+  border-color: var(--tomate);
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--tomate);
+}

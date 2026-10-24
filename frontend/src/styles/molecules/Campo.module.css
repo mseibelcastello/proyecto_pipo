@@ -1,0 +1,7 @@
+/* Etiqueta, control y mensaje de error apilados. Lo usan CampoTexto y CampoSelect. */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}

@@ -1,0 +1,47 @@
+.dato {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+}
+
+.etiqueta {
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+/* La cifra crece con la pantalla, entre 1.5rem y 2rem. */
+.valor {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tinta {
+  color: var(--tinta);
+}
+
+.tomate {
+  color: var(--tomate);
+}
+
+.corteza {
+  color: var(--corteza-hondo);
+}
+
+.albahaca {
+  color: var(--albahaca);
+}
+
+@media (min-width: 768px) {
+  .dato {
+    padding: 16px 20px;
+  }
+}

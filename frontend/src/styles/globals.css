@@ -1,0 +1,76 @@
+/*
+ * Base de Pipo: variables de diseño y estilos generales del documento.
+ * Los estilos de cada componente van en su propio archivo (Componente.module.css), en la carpeta
+ * que corresponde a su nivel de Atomic Design: styles/atoms, molecules, organisms y templates.
+ *
+ * Responsive, de lo chico a lo grande ("mobile first"): los estilos base son para el celular y se
+ * amplían con media queries "min-width". Puntos de corte que se usan en todo el proyecto:
+ *   480px  celulares grandes     768px  tablets     1024px  computadoras
+ */
+
+:root {
+  /* Colores */
+  --tomate: #c42b1a;
+  --tomate-hondo: #8f1d10;
+  --tomate-claro: #fbe3df;
+  --albahaca: #1f5a3b;
+  --albahaca-claro: #e0efe6;
+  --corteza: #d99a2b;
+  --corteza-claro: #f8e7bd;
+  --corteza-hondo: #7a4b00;
+  --fondo: #f6f5f1;
+  --hoja: #efebe0; /* tono de la tarjeta grande que contiene toda la página */
+  --papel: #ffffff;
+  --tinta: #211c19;
+  --tinta-suave: #6b625c;
+  --linea: #e4e1d9;
+
+  /* Medidas: el margen de la página y el espacio vertical crecen con la pantalla */
+  --ancho-pagina: 1100px;
+  --margen-pagina: 16px;
+  --espacio-vertical: 20px;
+  --radio: 12px;
+  --radio-tarjeta: 18px; /* tarjeta grande y subtarjetas de cabecera y pie */
+}
+
+@media (min-width: 768px) {
+  :root {
+    --margen-pagina: 24px;
+    --espacio-vertical: 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --margen-pagina: 32px;
+    --espacio-vertical: 32px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+  padding: var(--margen-pagina);
+  background-color: var(--fondo);
+  color: var(--tinta);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--corteza);
+  outline-offset: 2px;
+}

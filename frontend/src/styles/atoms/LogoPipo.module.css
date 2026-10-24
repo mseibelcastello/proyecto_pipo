@@ -1,0 +1,15 @@
+.logo {
+  flex: none; /* no se achica cuando falta lugar */
+}
+
+.borde {
+  fill: var(--corteza);
+}
+
+.salsa {
+  fill: var(--tomate);
+}
+
+.ingrediente {
+  fill: var(--papel);
+}
