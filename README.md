@@ -29,6 +29,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 - `hibernate-community-dialects`: aporta `SQLiteDialect`, que Hibernate no trae en su núcleo.
 - `spring-boot-starter-security`: Spring Security, protege la API (ver la sección Autenticación).
 - `spring-boot-starter-security-oauth2-resource-server`: firma y valida los JWT (Nimbus); el token viaja en una cookie.
+- `spring-boot-starter-flyway`: migraciones de la base (ver la sección Migraciones de la base).
 - `lombok` (solo compilación): genera getters, setters y constructores con anotaciones (`@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor`). Requiere el `annotationProcessorPaths` configurado en `maven-compiler-plugin` (JDK 23+ no procesa anotaciones por defecto) y queda excluido del JAR final.
 
 Plugins de build:
@@ -121,12 +122,42 @@ Archivo: `src/main/resources/application.properties`
 | `spring.datasource.url` | `jdbc:sqlite:data/database.db` | Archivo de la base (se crea solo en `data/`, relativo a donde se ejecuta la app) |
 | `spring.datasource.driver-class-name` | `org.sqlite.JDBC` | Driver de SQLite |
 | `spring.jpa.database-platform` | `SQLiteDialect` | Dialecto de Hibernate para SQLite |
-| `spring.jpa.hibernate.ddl-auto` | `update` | Hibernate crea/actualiza las tablas según las entidades (cómodo para aprender; en producción se usan migraciones) |
+| `spring.jpa.hibernate.ddl-auto` | `none` | Hibernate no toca el esquema: lo manejan las migraciones de Flyway |
+| `spring.flyway.baseline-on-migrate` | `true` | Una base que ya existía antes de Flyway se marca como versión 1 sin ejecutarla |
 | `spring.jpa.show-sql` | `true` | Muestra en consola el SQL que se ejecuta |
 
 No hay configurados aún puertos personalizados, perfiles ni variables de entorno; se usan los valores por defecto de Spring Boot.
 
 **Base de datos:** el archivo `data/database.db` es local y no se versiona (está en `.gitignore`). Para inspeccionarlo: `sqlite3 data/database.db` o DB Browser for SQLite. SQLite tiene poca concurrencia y soporta pocos `ALTER TABLE`; si el proyecto crece se puede migrar a PostgreSQL cambiando la configuración.
+
+## Migraciones de la base (Flyway)
+
+El esquema (tablas y columnas) **no lo crea Hibernate**: lo definen archivos SQL numerados en `src/main/resources/db/migration/` (`V1__esquema_inicial.sql`, `V2__...`, etc.).
+
+**Se aplican solas.** Cada vez que arranca el backend, Flyway mira la tabla `flyway_schema_history` de esa base y ejecuta, en orden, solo las migraciones que faltan. No hay ningún comando que correr. Una base nueva se arma completa; una que ya existía antes de Flyway se marca como V1 y no se toca.
+
+**Para cambiar la base** (agregar una columna, una tabla, etc.):
+
+1. Crear un archivo nuevo en `db/migration/` con el siguiente número: `V2__producto_agregar_descripcion.sql`. Dos guiones bajos después del número, y el resto con guiones bajos en vez de espacios.
+2. Escribir el SQL, por ejemplo `ALTER TABLE producto ADD COLUMN descripcion VARCHAR(200);`.
+3. Actualizar la entidad Java para que coincida (`Producto.java`).
+4. Arrancar la app: la migración se aplica a tu base local.
+5. Hacer commit del `.sql` y de la entidad juntos.
+
+**Reglas**
+
+- **Nunca editar una migración que ya se aplicó** (ni siquiera la `V1`). Flyway guarda un checksum y, si el archivo cambió, la app no arranca. Para corregir algo, crear la siguiente.
+- Si dos ramas crean la misma versión (dos `V2`), al hacer merge una se renumera.
+- Si una migración falla, la app no arranca y el log dice cuál. Se corrige el SQL (si falló antes de aplicarse) o se crea una nueva.
+- Antes de desplegar migraciones en producción, hacer una copia de `database.db`.
+- Los datos de ejemplo (`DatosIniciales`) no van en migraciones: se cargan por código solo en el perfil `dev`.
+
+**Detalles**
+
+- Los tests arman su base (`target/test.db`) con las mismas migraciones.
+- `ddl-auto` está en `none` y no en `validate` porque Hibernate valida mal contra SQLite (pide `BIGINT` y `AUTOINCREMENT` solo admite `INTEGER`).
+- Las bases creadas por Hibernate antes de Flyway no tienen la clave foránea ni el único `(producto_id, fecha)` de `stock_diario`; una base nueva sí. Si se quiere igualar, se hace con una migración.
+- Para probar una migración con datos reales: copiar la base de producción con `sqlite3 data/database.db ".backup copia.db"` (no con `cp` en caliente), usarla en local y nunca al revés.
 
 ## Arquitectura (MVC)
 

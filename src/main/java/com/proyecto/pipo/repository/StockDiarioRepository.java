@@ -22,7 +22,7 @@ public interface StockDiarioRepository extends JpaRepository<StockDiario, Long> 
 
 	// Resta en una sola sentencia y solo si alcanza: dos pedidos a la vez no pueden dejar el stock
 	// en negativo. Devuelve cuántas filas cambió (0 = no había stock suficiente).
-	@Modifying
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("update StockDiario s set s.cantidadDisponible = s.cantidadDisponible - :cantidad "
 			+ "where s.producto.id = :productoId and s.fecha = :fecha and s.cantidadDisponible >= :cantidad")
 	int descontar(@Param("productoId") Long productoId, @Param("fecha") LocalDate fecha,
