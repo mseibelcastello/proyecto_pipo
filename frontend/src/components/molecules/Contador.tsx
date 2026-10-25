@@ -7,10 +7,11 @@ type Props = {
   etiqueta: string; // para lectores de pantalla, por ejemplo el nombre del producto
   valor: number;
   onCambio: (valor: number) => void;
+  salto?: number; // si se pasa, agrega un botón para sumar de a tantas unidades (para cargar rápido)
 };
 
-// Número con botones − y + grandes, para sumar y restar unidades tocando.
-export default function Contador({ id, etiqueta, valor, onCambio }: Props) {
+// Número con botones − y + grandes, para sumar y restar unidades tocando (y, si se pide, un botón para sumar de a varias).
+export default function Contador({ id, etiqueta, valor, onCambio, salto }: Props) {
   return (
     <div className={styles.contador}>
       <Boton
@@ -40,6 +41,16 @@ export default function Contador({ id, etiqueta, valor, onCambio }: Props) {
       >
         +
       </Boton>
+      {salto && (
+        <Boton
+          variante="secundario"
+          grande
+          onClick={() => onCambio(valor + salto)}
+          aria-label={`${salto} unidades más de ${etiqueta}`}
+        >
+          +{salto}
+        </Boton>
+      )}
     </div>
   );
 }

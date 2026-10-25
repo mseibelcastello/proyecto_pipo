@@ -83,3 +83,31 @@ describe("useStock", () => {
     expect(result.current.cantidades).toEqual({ 1: 12 });
   });
 });
+
+describe("useStock: cambios sin guardar", () => {
+  it("al principio no hay cambios", () => {
+    const { result } = renderHook(() => useStock([item(1, 20), item(2, 0)]));
+
+    expect(result.current.hayCambios).toBe(false);
+  });
+
+  it("tocar una cantidad marca que hay cambios, y volver al valor original los quita", () => {
+    const { result } = renderHook(() => useStock([item(1, 20)]));
+
+    act(() => result.current.cambiar(1, 25));
+    expect(result.current.hayCambios).toBe(true);
+
+    act(() => result.current.cambiar(1, 20));
+    expect(result.current.hayCambios).toBe(false);
+  });
+
+  it("después de guardar ya no hay cambios", async () => {
+    vi.mocked(guardarStock).mockResolvedValue([item(1, 30)]);
+    const { result } = renderHook(() => useStock([item(1, 20)]));
+
+    act(() => result.current.cambiar(1, 30));
+    await act(() => result.current.guardar());
+
+    expect(result.current.hayCambios).toBe(false);
+  });
+});

@@ -1,0 +1,81 @@
+.fila {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 4px;
+  list-style: none;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--linea);
+}
+
+/* La fila abierta para editar: se distingue del resto. */
+.editando {
+  margin: 8px 0;
+  padding: 16px;
+  border: 1px solid var(--tomate);
+  border-radius: var(--radio);
+  background: var(--papel);
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 10%);
+}
+
+.editando + .fila {
+  border-top: none;
+}
+
+.titulo {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nombre {
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.detalles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.precio {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.acciones,
+.confirmacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirmacion {
+  font-weight: 600;
+}
+
+.error {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .fila:not(.editando) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+}

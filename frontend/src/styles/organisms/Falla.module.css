@@ -1,8 +1,4 @@
-/* Pantallas de una acción sobre un producto (agregar, editar, eliminar). */
-.volver {
-  margin-top: 20px;
-}
-
+/* Botones de la pantalla de error: apilados en el celular, uno al lado del otro desde 480px. */
 .botones {
   display: flex;
   flex-direction: column;

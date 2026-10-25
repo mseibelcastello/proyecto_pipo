@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import FilaStock from "@/components/molecules/FilaStock";
@@ -15,7 +16,17 @@ const GRUPOS: { tipo: TipoProducto; titulo: string }[] = [
 
 // Las cantidades de hoy, una por producto, para corregirlas y guardarlas. Los pedidos van restando de acá.
 export default function EditorStock({ stock }: { stock: StockItem[] }) {
-  const { items, cantidades, ocupado, mensaje, cambiar, guardar, copiarAyer } = useStock(stock);
+  const { items, cantidades, hayCambios, ocupado, mensaje, cambiar, guardar, copiarAyer } = useStock(stock);
+
+  // Si hay cambios sin guardar, el navegador pregunta antes de cerrar o recargar la pestaña.
+  useEffect(() => {
+    if (!hayCambios) {
+      return;
+    }
+    const avisar = (evento: BeforeUnloadEvent) => evento.preventDefault();
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [hayCambios]);
 
   return (
     <>
@@ -40,6 +51,14 @@ export default function EditorStock({ stock }: { stock: StockItem[] }) {
           </section>
         );
       })}
+
+      {hayCambios && !mensaje && (
+        <div className={styles.mensaje}>
+          <Aviso variante="error" rol="status">
+            Cambiaste cantidades y todavía no las guardaste. Tocá «Guardar stock» para que queden.
+          </Aviso>
+        </div>
+      )}
 
       {mensaje && (
         <div className={styles.mensaje}>

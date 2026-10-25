@@ -3,7 +3,7 @@
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import Tarjeta from "@/components/molecules/Tarjeta";
-import styles from "@/styles/organisms/AccionProducto.module.css";
+import styles from "@/styles/organisms/Falla.module.css";
 
 // Si el servidor no consigue los datos de una pantalla (por ejemplo, el backend está apagado).
 export default function Falla({ reset }: { error: Error; reset: () => void }) {

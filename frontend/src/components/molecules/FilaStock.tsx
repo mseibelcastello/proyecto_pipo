@@ -23,6 +23,7 @@ export default function FilaStock({ item, cantidad, onCambio }: Props) {
         etiqueta={item.nombre}
         valor={cantidad}
         onCambio={(valor) => onCambio(item.productoId, valor)}
+        salto={10}
       />
     </li>
   );

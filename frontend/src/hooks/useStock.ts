@@ -19,6 +19,9 @@ export function useStock(inicial: StockItem[]) {
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState<MensajeStock | null>(null);
 
+  // Hay cantidades editadas que todavía no se guardaron.
+  const hayCambios = items.some((item) => (cantidades[item.productoId] ?? 0) !== item.cantidadInicial);
+
   function cambiar(productoId: number, cantidad: number) {
     const valida = Number.isFinite(cantidad) ? Math.min(Math.max(Math.trunc(cantidad), 0), MAXIMO) : 0;
     setCantidades((actuales) => ({ ...actuales, [productoId]: valida }));
@@ -57,5 +60,5 @@ export function useStock(inicial: StockItem[]) {
     return ejecutar(copiarStockDeAyer, "Se copió el stock del último día cargado. Revisalo y guardalo si está bien.");
   }
 
-  return { items, cantidades, ocupado, mensaje, cambiar, guardar, copiarAyer };
+  return { items, cantidades, hayCambios, ocupado, mensaje, cambiar, guardar, copiarAyer };
 }

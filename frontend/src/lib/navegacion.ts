@@ -21,7 +21,7 @@ export function opcionesDeNavegacion(rol: Rol): OpcionNavegacion[] {
   ];
 }
 
-// La opción está activa en su pantalla y en las de adentro (/productos/lista pertenece a /productos).
+// La opción está activa en su pantalla y en las de adentro (por ejemplo /usuarios/algo pertenece a /usuarios).
 export function esActiva(href: string, ruta: string): boolean {
   return href === "/" ? ruta === "/" : ruta === href || ruta.startsWith(`${href}/`);
 }
