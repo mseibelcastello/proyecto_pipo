@@ -1,6 +1,6 @@
 # Pipo: front
 
-Front de Pipo en [Next.js](https://nextjs.org) 16 (App Router) con React 19 y TypeScript. La documentación completa del proyecto (cómo ejecutarlo, variables de entorno, API, seguridad y decisiones) está en el [README de la raíz](../README.md); acá va lo mínimo para trabajar en el front.
+Front de Pipo en [Next.js](https://nextjs.org) 16 (App Router) con React 19 y TypeScript. Cómo ejecutar todo el proyecto está en el [README de la raíz](../README.md), y la API, las variables y la seguridad en [docs/](../docs/); acá va lo mínimo para trabajar en el front.
 
 ## Comandos
 
