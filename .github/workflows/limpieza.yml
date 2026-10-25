@@ -1,0 +1,45 @@
+# Limpieza de las imágenes de ghcr.io (el almacenamiento de Packages es limitado). Cada lunes borra las
+# versiones sha-<commit> viejas de las dos imágenes. Nunca toca latest ni las versiones con número (1.2.0).
+# Las reglas están en .github/scripts/limpiar-imagenes.sh.
+#
+# Para ver qué borraría sin borrar nada: Actions > Limpieza > Run workflow (por defecto no aplica).
+# Si da 403 al listar o borrar, el GITHUB_TOKEN no alcanza para el paquete: crear un token personal con el
+# permiso delete:packages (y read:packages) y guardarlo como secreto del repositorio llamado PAQUETES_TOKEN.
+name: Limpieza
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # lunes, 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: "Borrar de verdad (si no, solo muestra qué borraría)"
+        type: boolean
+        default: false
+      conservar:
+        description: "Cuántas versiones sha-<commit> conservar (3 o más)"
+        default: "10"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        nombre: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Limpiar proyecto_pipo-${{ matrix.nombre }}
+        env:
+          GH_TOKEN: ${{ secrets.PAQUETES_TOKEN || secrets.GITHUB_TOKEN }}
+          DUENO: ${{ github.repository_owner }}
+          # Las corridas programadas aplican; las manuales, solo si se tilda "aplicar".
+          APLICAR: ${{ github.event_name == 'schedule' || inputs.aplicar }}
+          CONSERVAR: ${{ inputs.conservar || '10' }}
+        run: |
+          extra=()
+          [ "$APLICAR" = "true" ] && extra+=(--aplicar)
+          bash .github/scripts/limpiar-imagenes.sh "$DUENO" "proyecto_pipo-${{ matrix.nombre }}" --conservar "$CONSERVAR" "${extra[@]}"

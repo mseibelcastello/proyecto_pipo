@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# Si se sube otro commit a un PR, se cancela la corrida anterior (ahorra minutos). En main no se cancela
+# nada: las imágenes tienen que terminar de subirse.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -74,5 +80,10 @@ jobs:
           context: ${{ matrix.contexto }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
+          # Deja en la imagen el commit y el repositorio de origen (prod.sh status los muestra).
+          labels: ${{ steps.meta.outputs.labels }}
+          # Sin las atestaciones de BuildKit: cada build es una sola versión en ghcr.io. Con ellas se crean
+          # versiones sin etiqueta que son parte de la imagen, y borrarlas rompe la imagen al limpiar.
+          provenance: false
           cache-from: type=gha,scope=${{ matrix.nombre }}
           cache-to: type=gha,mode=max,scope=${{ matrix.nombre }}

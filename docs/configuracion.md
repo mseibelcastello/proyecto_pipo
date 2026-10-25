@@ -37,7 +37,7 @@ Las variables van en un archivo `.env` en la raíz del proyecto. No se sube a gi
 |----------|-------------|----------|
 | `API_URL` | `http://localhost:8080` | Dónde está el backend, visto desde el servidor de Next. En Docker es un argumento de build porque Next fija el destino de `/api` al compilar |
 | `PIPO_DEV_ORIGINS` | | Hostnames extra que pueden abrir el servidor de desarrollo, separados por coma (por ejemplo el de Tailscale) |
-| `PIPO_TAG` | `latest` | Versión de las imágenes: `latest` o `sha-<commit>` |
+| `PIPO_TAG` | `latest` | Versión de las imágenes: `latest`, `sha-<commit>` o un número (`1.2.0`). Si se define, `prod.sh` la usa siempre; si no, usa la última que desplegó |
 | `PIPO_FRONT_PORT` | `3100` | Puerto del front en la máquina, solo en `127.0.0.1` |
 
 ## Propiedades de `application.properties`
