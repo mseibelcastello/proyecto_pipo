@@ -1,0 +1,34 @@
+# Producción: backend + frontend. Los secretos van en .env.prod (no se versiona; ver .env.example).
+# Levantar: docker compose up -d --build
+services:
+  backend:
+    build: .
+    env_file: .env.prod
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    volumes:
+      - pipo-data:/app/data
+      - pipo-logs:/app/logs
+    restart: unless-stopped
+    mem_limit: 1g
+    # Sin "ports": solo el frontend lo alcanza, por la red interna.
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://backend:8080
+    environment:
+      API_URL: http://backend:8080
+    # Solo en localhost: la entrada pública va por Tailscale Funnel o un proxy con HTTPS.
+    ports:
+      - "127.0.0.1:${PIPO_FRONT_PORT:-3100}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+
+volumes:
+  pipo-data:
+  pipo-logs:

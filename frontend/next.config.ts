@@ -17,6 +17,8 @@ const cabecerasDeSeguridad = [
 const nextConfig: NextConfig = {
   // Sin la cabecera x-powered-by: Next.js.
   poweredByHeader: false,
+  // Salida mínima para la imagen de Docker (ver frontend/Dockerfile).
+  output: "standalone",
   // Orígenes (aparte de localhost) desde los que se abre el front en desarrollo: la LAN y los que
   // se definan en PIPO_DEV_ORIGINS (hostnames separados por coma, por ejemplo el de Tailscale Funnel).
   allowedDevOrigins: ["192.168.1.99", ...(process.env.PIPO_DEV_ORIGINS?.split(",") ?? [])],

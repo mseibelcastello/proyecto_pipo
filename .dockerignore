@@ -1,0 +1,13 @@
+.git
+.github
+.vscode
+.mvn/wrapper/maven-wrapper.jar
+target
+data
+logs
+frontend
+.env
+.env.*
+!.env.example
+*.md
+docker-compose.yml
