@@ -3,7 +3,9 @@ package com.proyecto.pipo.controller;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -59,10 +61,12 @@ public class ManejadorErrores {
 		return Map.of("general", ex.getMessage());
 	}
 
+	// Retry-After le dice al cliente cuántos segundos esperar antes de volver a intentar.
 	@ExceptionHandler(DemasiadosIntentosException.class)
-	@ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
-	public Map<String, String> demasiadosIntentos(DemasiadosIntentosException ex) {
-		return Map.of("general", ex.getMessage());
+	public ResponseEntity<Map<String, String>> demasiadosIntentos(DemasiadosIntentosException ex) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+				.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getSegundos()))
+				.body(Map.of("general", ex.getMessage()));
 	}
 
 	@ExceptionHandler(ProductoNoEncontradoException.class)

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,10 @@ export const viewport: Viewport = {
   themeColor: "#c42b1a",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Cada pedido arma su página de nuevo (await connection()): la CSP lleva un código distinto por pedido (ver
+// lib/csp.ts), y una página prerenderizada no podría tenerlo.
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
   return (
     <html lang="es">
       <body>{children}</body>

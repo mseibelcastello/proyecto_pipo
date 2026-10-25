@@ -24,17 +24,19 @@ describe("TarjetaStock", () => {
     expect(alElegir).toHaveBeenCalledOnce();
   });
 
-  it("la barra refleja la proporción que queda", () => {
+  it("la barra refleja lo que queda, sin usar estilos en línea (la CSP no los permite)", () => {
     const { container } = render(<TarjetaStock item={item(20, 5)} activa={false} onElegir={() => undefined} />);
 
-    const relleno = container.querySelector("[style]") as HTMLElement;
-    expect(relleno.style.width).toBe("25%");
+    const barra = screen.getByRole("progressbar", { name: /Quedan 5 de 20/ }) as HTMLProgressElement;
+    expect(barra.value).toBe(5);
+    expect(barra.max).toBe(20);
+    expect(container.querySelector("[style]")).toBeNull();
   });
 
   it("sin cargar no muestra números ni barra", () => {
-    const { container } = render(<TarjetaStock item={item(0, 0)} activa={false} onElegir={() => undefined} />);
+    render(<TarjetaStock item={item(0, 0)} activa={false} onElegir={() => undefined} />);
 
     expect(screen.getByText("Tocá para cargar")).toBeTruthy();
-    expect(container.querySelector("[style]")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });

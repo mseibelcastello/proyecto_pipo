@@ -9,6 +9,9 @@ services:
     env_file: .env.prod
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # El frontend llega por la red interna de Docker (172.16.0.0/12): se lo reconoce como proxy para leer de su
+      # cabecera X-Forwarded-For la dirección real de quien llama (límite de intentos de login por IP).
+      PIPO_PROXIES_CONFIABLES: "127[.]0[.]0[.]1|172[.](1[6-9]|2[0-9]|3[01])[.][0-9]+[.][0-9]+"
     volumes:
       - pipo-data:/app/data
       - pipo-logs:/app/logs

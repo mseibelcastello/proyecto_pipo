@@ -56,18 +56,29 @@
 
 .barra {
   display: block;
+  width: 100%;
   height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--linea);
+  appearance: none;
   overflow: hidden;
+}
+
+.barra::-webkit-progress-bar {
   border-radius: 999px;
   background: var(--linea);
 }
 
-.relleno {
-  display: block;
-  height: 100%;
+.barra::-webkit-progress-value {
   border-radius: 999px;
   background: var(--albahaca);
   transition: width 300ms ease;
+}
+
+.barra::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--albahaca);
 }
 
 .estado {
@@ -90,7 +101,11 @@
   background: var(--corteza-claro);
 }
 
-.poco .relleno {
+.poco .barra::-webkit-progress-value {
+  background: var(--corteza);
+}
+
+.poco .barra::-moz-progress-bar {
   background: var(--corteza);
 }
 
@@ -117,7 +132,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tarjeta,
-  .relleno {
+  .barra::-webkit-progress-value {
     transition: none;
   }
 
