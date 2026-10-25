@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
@@ -9,20 +8,23 @@ import Tarjeta from "@/components/molecules/Tarjeta";
 import styles from "@/styles/organisms/PanelProductos.module.css";
 import type { Producto } from "@/types/producto";
 import FilaProducto from "./FilaProducto";
-import FormularioProducto from "./FormularioProducto";
+import PanelDeProducto from "./PanelDeProducto";
 
-// Todo lo de productos en una sola pantalla: la lista de recuadros, que se despliegan para ver el detalle y editar o
-// eliminar, y el botón para agregar. Un aviso cuenta lo último que se hizo, para saber que salió bien.
+// Qué hay abierto en el panel lateral: un producto de la lista, o el formulario de uno nuevo.
+type Abierto = { tipo: "producto"; id: number } | { tipo: "nuevo" } | null;
+
+// La pantalla de productos: la lista de recuadros y el botón para agregar. Tocar un producto (o el botón) abre el
+// panel lateral. Un aviso cuenta lo último que se hizo, para saber que salió bien.
 export default function PanelProductos({ productos }: { productos: Producto[] }) {
-  const router = useRouter();
-  const [agregando, setAgregando] = useState(false);
-  // Un solo producto desplegado a la vez: al abrir otro, se cierra el anterior.
-  const [abierto, setAbierto] = useState<number | null>(null);
+  const [abierto, setAbierto] = useState<Abierto>(null);
   const [aviso, setAviso] = useState("");
 
-  function alternarAgregar() {
-    setAgregando(!agregando);
-    setAbierto(null);
+  // Se busca en la lista actual: si el producto se eliminó (o ya no existe), el panel se cierra solo.
+  const elegido = abierto?.tipo === "producto" ? productos.find((p) => p.id === abierto.id) : undefined;
+
+  function abrir(nuevo: Abierto) {
+    setAviso("");
+    setAbierto(nuevo);
   }
 
   return (
@@ -30,8 +32,8 @@ export default function PanelProductos({ productos }: { productos: Producto[] })
       titulo="Productos"
       subtitulo={productos.length > 0 ? "Tocá un producto para ver su detalle, editarlo o eliminarlo." : undefined}
       acciones={
-        <Boton chico onClick={alternarAgregar} aria-expanded={agregando}>
-          {agregando ? "Cerrar" : "Agregar producto"}
+        <Boton chico onClick={() => abrir({ tipo: "nuevo" })} aria-haspopup="dialog">
+          Agregar producto
         </Boton>
       }
     >
@@ -39,18 +41,6 @@ export default function PanelProductos({ productos }: { productos: Producto[] })
         <div className={styles.aviso}>
           <Aviso variante="ok">{aviso}</Aviso>
         </div>
-      )}
-
-      {agregando && (
-        <section className={styles.nuevo} aria-label="Agregar producto">
-          <p className={styles.tituloNuevo}>Producto nuevo</p>
-          <FormularioProducto
-            onGuardado={(creado) => {
-              setAviso(`"${creado.nombre}" se agregó`);
-              router.refresh();
-            }}
-          />
-        </section>
       )}
 
       {productos.length === 0 ? (
@@ -61,15 +51,18 @@ export default function PanelProductos({ productos }: { productos: Producto[] })
             <FilaProducto
               key={producto.id}
               producto={producto}
-              abierto={abierto === producto.id}
-              onAlternar={() => {
-                setAbierto(abierto === producto.id ? null : producto.id);
-                setAviso("");
-              }}
-              onAviso={setAviso}
+              activa={elegido?.id === producto.id}
+              onElegir={() => abrir({ tipo: "producto", id: producto.id })}
             />
           ))}
         </ul>
+      )}
+
+      {abierto?.tipo === "nuevo" && (
+        <PanelDeProducto key="nuevo" onCerrar={() => setAbierto(null)} onAviso={setAviso} />
+      )}
+      {elegido && (
+        <PanelDeProducto key={elegido.id} producto={elegido} onCerrar={() => setAbierto(null)} onAviso={setAviso} />
       )}
     </Tarjeta>
   );

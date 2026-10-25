@@ -22,6 +22,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
 .cabecera:hover {
@@ -31,6 +32,11 @@
 .cabecera:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+}
+
+/* El producto que está abierto en el panel. */
+.activa {
+  background: var(--tomate-claro);
 }
 
 .nombre {
@@ -47,7 +53,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* La flecha apunta a la derecha y, con la fila abierta, hacia abajo. */
 .flecha {
   display: none;
   color: var(--tomate);
@@ -56,52 +61,9 @@
   transition: transform 150ms ease;
 }
 
-.abierta .flecha {
-  transform: rotate(90deg);
-}
-
-/* La fila desplegada se distingue del resto. */
-.abierta {
-  margin: 8px 0;
-  border: 1px solid var(--tomate);
-  border-radius: var(--radio);
-  background: var(--papel);
-  box-shadow: 0 0 0 3px rgb(196 43 26 / 10%);
-}
-
-.abierta + .fila {
-  border-top: none;
-}
-
-.abierta .cabecera:hover {
-  background: transparent;
-}
-
-.detalle {
-  padding: 4px 16px 16px;
-  border-top: 1px solid var(--linea);
-}
-
-.detalle > form {
-  padding-top: 16px;
-}
-
-.eliminar {
-  margin-top: 4px;
-  padding-top: 16px;
-  border-top: 1px dashed var(--linea);
-}
-
-.confirmacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-weight: 600;
-}
-
-.error {
-  margin-top: 12px;
+/* La flecha se corre hacia la derecha al pasar el mouse: invita a abrir. */
+.cabecera:hover .flecha {
+  transform: translateX(4px);
 }
 
 @media (min-width: 480px) {
@@ -119,6 +81,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cabecera,
   .flecha {
     transition: none;
   }

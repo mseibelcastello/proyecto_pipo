@@ -74,3 +74,8 @@ body {
   outline: 3px solid var(--corteza);
   outline-offset: 2px;
 }
+
+/* Con un panel lateral abierto (dialog modal), la página de atrás no se desplaza. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

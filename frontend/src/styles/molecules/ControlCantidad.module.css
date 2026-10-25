@@ -1,0 +1,50 @@
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fila > button {
+  flex: none;
+  min-width: 60px;
+  padding: 0;
+  font-size: 1.75rem;
+}
+
+/* El número es lo más grande de la pantalla: es lo que se está cargando. */
+.numero {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  border: 1px solid #cdc8bd;
+  border-radius: 10px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.numero:focus {
+  outline: none;
+  border-color: var(--tomate);
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+}
+
+/* Los atajos se reparten todo el ancho, parejos. */
+.atajos {
+  display: flex;
+  gap: 8px;
+}
+
+.atajos > button {
+  flex: 1;
+}

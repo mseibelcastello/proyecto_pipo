@@ -15,3 +15,9 @@
     flex-wrap: wrap;
   }
 }
+
+/* Siempre apilados y a todo el ancho, también en pantallas grandes. */
+.apilado {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}

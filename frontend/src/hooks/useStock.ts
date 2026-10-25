@@ -6,59 +6,46 @@ import type { StockItem } from "@/types/stock";
 
 export type MensajeStock = { variante: "ok" | "error"; texto: string };
 
-const MAXIMO = 10000; // el mismo límite que valida el backend
-
-function aCantidades(lista: StockItem[]): Record<number, number> {
-  return Object.fromEntries(lista.map((item) => [item.productoId, item.cantidadInicial]));
-}
-
-// Las cantidades que se están editando en pantalla, a partir del stock de hoy que trajo el servidor.
+// El stock de hoy tal como lo ve la pantalla. Cada producto se guarda por separado: no hay un "guardar todo".
 export function useStock(inicial: StockItem[]) {
   const [items, setItems] = useState(inicial);
-  const [cantidades, setCantidades] = useState(() => aCantidades(inicial));
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState<MensajeStock | null>(null);
 
-  // Hay cantidades editadas que todavía no se guardaron.
-  const hayCambios = items.some((item) => (cantidades[item.productoId] ?? 0) !== item.cantidadInicial);
-
-  function cambiar(productoId: number, cantidad: number) {
-    const valida = Number.isFinite(cantidad) ? Math.min(Math.max(Math.trunc(cantidad), 0), MAXIMO) : 0;
-    setCantidades((actuales) => ({ ...actuales, [productoId]: valida }));
-    setMensaje(null);
-  }
-
-  // Ejecuta una operación sobre el stock y muestra el resultado en pantalla.
-  async function ejecutar(operacion: () => Promise<StockItem[]>, textoOk: string) {
+  // Ejecuta una operación sobre el stock. Devuelve true si salió bien; si no, deja el motivo en "mensaje".
+  async function ejecutar(operacion: () => Promise<StockItem[]>, textoOk?: string): Promise<boolean> {
     setOcupado(true);
     setMensaje(null);
     try {
-      const lista = await operacion();
-      setItems(lista);
-      setCantidades(aCantidades(lista));
-      setMensaje({ variante: "ok", texto: textoOk });
+      setItems(await operacion());
+      if (textoOk) {
+        setMensaje({ variante: "ok", texto: textoOk });
+      }
+      return true;
     } catch (error) {
       const motivo = error instanceof ErrorValidacion ? Object.values(error.errores)[0] : null;
       setMensaje({
         variante: "error",
         texto: motivo ?? "No se pudo completar la operación. ¿Está corriendo el backend?",
       });
+      return false;
     } finally {
       setOcupado(false);
     }
   }
 
-  function guardar() {
-    const lista = items.map((item) => ({
-      productoId: item.productoId,
-      cantidad: cantidades[item.productoId] ?? 0,
-    }));
-    return ejecutar(() => guardarStock(lista), "Stock de hoy guardado");
+  // Fija cuántas unidades se cargaron hoy de un producto (lo ya vendido se conserva).
+  function cargar(productoId: number, cantidad: number, textoOk?: string) {
+    return ejecutar(() => guardarStock([{ productoId, cantidad }]), textoOk);
   }
 
   function copiarAyer() {
-    return ejecutar(copiarStockDeAyer, "Se copió el stock del último día cargado. Revisalo y guardalo si está bien.");
+    return ejecutar(copiarStockDeAyer, "Listo: se copió el stock del último día cargado. Ajustá lo que haga falta.");
   }
 
-  return { items, cantidades, hayCambios, ocupado, mensaje, cambiar, guardar, copiarAyer };
+  function limpiarMensaje() {
+    setMensaje(null);
+  }
+
+  return { items, ocupado, mensaje, cargar, copiarAyer, limpiarMensaje };
 }

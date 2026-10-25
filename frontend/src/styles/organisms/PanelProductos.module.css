@@ -6,17 +6,3 @@
 .aviso {
   margin-bottom: 12px;
 }
-
-/* El formulario de producto nuevo se abre arriba de la lista. */
-.nuevo {
-  margin-bottom: 16px;
-  padding: 16px;
-  border: 1px solid var(--linea);
-  border-radius: var(--radio);
-  background: var(--papel);
-}
-
-.tituloNuevo {
-  margin: 0 0 12px;
-  font-weight: 700;
-}

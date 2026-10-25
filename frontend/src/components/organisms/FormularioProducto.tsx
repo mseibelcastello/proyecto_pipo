@@ -14,12 +14,13 @@ type Props = {
   // Si se pasa un producto, el formulario edita ese producto; si no, crea uno nuevo.
   producto?: Producto;
   onGuardado: (producto: Producto) => void;
-  onCancelar?: () => void;
+  onCancelar?: () => void; // si se pasa, agrega un botón "Cancelar"
+  apilado?: boolean; // los botones ocupan todo el ancho, uno debajo del otro (para paneles angostos)
 };
 
 type Mensaje = { variante: "ok" | "error"; texto: string };
 
-export default function FormularioProducto({ producto, onGuardado, onCancelar }: Props) {
+export default function FormularioProducto({ producto, onGuardado, onCancelar, apilado = false }: Props) {
   const editando = producto !== undefined;
   const [nombre, setNombre] = useState(producto?.nombre ?? "");
   const [precio, setPrecio] = useState(producto ? String(producto.precio) : "");
@@ -95,12 +96,12 @@ export default function FormularioProducto({ producto, onGuardado, onCancelar }:
 
       {errores.general && <Aviso variante="error">{errores.general}</Aviso>}
 
-      <div className={styles.acciones}>
-        <Boton type="submit" grande disabled={enviando}>
+      <div className={`${styles.acciones}${apilado ? ` ${styles.apilado}` : ""}`}>
+        <Boton type="submit" grande bloque={apilado} disabled={enviando}>
           {enviando ? "Guardando..." : editando ? "Guardar cambios" : "Agregar producto"}
         </Boton>
-        {editando && (
-          <Boton variante="secundario" grande onClick={onCancelar} disabled={enviando}>
+        {editando && onCancelar && (
+          <Boton variante="secundario" grande bloque={apilado} onClick={onCancelar} disabled={enviando}>
             Cancelar
           </Boton>
         )}

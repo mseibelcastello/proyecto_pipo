@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { actualizarProducto, crearProducto, eliminarProducto } from "@/services/api";
 import type { Producto } from "@/types/producto";
@@ -21,6 +21,7 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 const fila = (nombre: string) => screen.getByRole("button", { name: new RegExp(nombre) });
+const panel = () => screen.getByRole("dialog");
 
 describe("PanelProductos: la lista", () => {
   it("muestra cada producto como un recuadro con su tipo y su precio, sin botones de acción ni stock", () => {
@@ -32,6 +33,7 @@ describe("PanelProductos: la lista", () => {
     expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Eliminar/ })).toBeNull();
     expect(screen.queryByText(/stock|Quedan|Agotado/i)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("sin productos explica cómo cargar el primero", () => {
@@ -41,64 +43,86 @@ describe("PanelProductos: la lista", () => {
   });
 });
 
-describe("PanelProductos: desplegar un producto", () => {
-  it("tocar el recuadro lo despliega con su detalle ya cargado en el formulario", () => {
+describe("PanelProductos: el panel lateral", () => {
+  it("tocar un producto abre su panel con solo ese producto y sus datos cargados", () => {
     render(<PanelProductos productos={[muzza, carne]} />);
-    expect(fila("Muzzarella").getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(fila("Muzzarella"));
 
-    expect(fila("Muzzarella").getAttribute("aria-expanded")).toBe("true");
-    expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Muzzarella");
-    expect((screen.getByLabelText("Precio en pesos") as HTMLInputElement).value).toBe("9000");
-    expect(screen.getByRole("button", { name: "Eliminar producto" })).toBeTruthy();
+    expect(within(panel()).getByRole("heading", { name: "Muzzarella" })).toBeTruthy();
+    expect((within(panel()).getByLabelText("Nombre") as HTMLInputElement).value).toBe("Muzzarella");
+    expect((within(panel()).getByLabelText("Precio en pesos") as HTMLInputElement).value).toBe("9000");
+    expect(within(panel()).queryByText("Empanada de carne")).toBeNull();
   });
 
-  it("tocarlo de nuevo lo cierra", () => {
+  it("el botón de cerrar lo cierra sin guardar nada", () => {
     render(<PanelProductos productos={[muzza]} />);
 
     fireEvent.click(fila("Muzzarella"));
-    fireEvent.click(fila("Muzzarella"));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Cerrar" }));
 
-    expect(screen.queryByLabelText("Nombre")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(actualizarProducto).not.toHaveBeenCalled();
   });
 
-  it("solo hay un producto desplegado a la vez", () => {
+  it("la tecla Escape lo cierra", () => {
+    render(<PanelProductos productos={[muzza]} />);
+
+    fireEvent.click(fila("Muzzarella"));
+    fireEvent(panel(), new Event("cancel", { cancelable: true }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("tocar el fondo oscuro lo cierra, pero tocar adentro del panel no", () => {
+    render(<PanelProductos productos={[muzza]} />);
+
+    fireEvent.click(fila("Muzzarella"));
+    fireEvent.click(within(panel()).getByLabelText("Nombre"));
+    expect(screen.queryByRole("dialog")).toBeTruthy();
+
+    fireEvent.click(panel());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("al abrir otro producto el panel pasa a mostrar ese", () => {
     render(<PanelProductos productos={[muzza, carne]} />);
 
     fireEvent.click(fila("Muzzarella"));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Cerrar" }));
     fireEvent.click(fila("Empanada de carne"));
 
-    expect(fila("Muzzarella").getAttribute("aria-expanded")).toBe("false");
-    expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Empanada de carne");
+    expect((within(panel()).getByLabelText("Nombre") as HTMLInputElement).value).toBe("Empanada de carne");
   });
 
-  it("Cancelar cierra el detalle sin guardar nada", () => {
+  it("todos los botones de acción del panel tienen el mismo tamaño (los mismos estilos)", () => {
     render(<PanelProductos productos={[muzza]} />);
 
     fireEvent.click(fila("Muzzarella"));
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    const guardar = within(panel()).getByRole("button", { name: "Guardar cambios" });
+    const eliminar = within(panel()).getByRole("button", { name: "Eliminar producto" });
 
-    expect(actualizarProducto).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText("Nombre")).toBeNull();
+    const tamano = (boton: HTMLElement) => boton.className.split(" ").filter((c) => /grande|bloque/.test(c)).sort();
+    expect(tamano(guardar)).toEqual(tamano(eliminar));
+    expect(tamano(guardar).length).toBe(2);
   });
 });
 
 describe("PanelProductos: editar", () => {
-  it("guarda los cambios, cierra el detalle y avisa", async () => {
+  it("guarda los cambios, cierra el panel y avisa", async () => {
     vi.mocked(actualizarProducto).mockResolvedValue({ ...muzza, precio: 9500 });
     render(<PanelProductos productos={[muzza]} />);
 
     fireEvent.click(fila("Muzzarella"));
-    fireEvent.change(screen.getByLabelText("Precio en pesos"), { target: { value: "9500" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    fireEvent.change(within(panel()).getByLabelText("Precio en pesos"), { target: { value: "9500" } });
+    fireEvent.click(within(panel()).getByRole("button", { name: "Guardar cambios" }));
 
     await waitFor(() =>
       expect(actualizarProducto).toHaveBeenCalledWith(1, { nombre: "Muzzarella", precio: 9500, tipo: "PIZZA" }),
     );
     expect(await screen.findByText('"Muzzarella" se guardó')).toBeTruthy();
     expect(refrescar).toHaveBeenCalled();
-    expect(screen.queryByLabelText("Nombre")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
@@ -108,15 +132,15 @@ describe("PanelProductos: eliminar", () => {
     fireEvent.click(fila("Muzzarella"));
   };
 
-  it("pide confirmación dentro del detalle y recién ahí elimina", async () => {
+  it("pide confirmación dentro del panel y recién ahí elimina", async () => {
     vi.mocked(eliminarProducto).mockResolvedValue();
     abrir();
 
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar producto" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Eliminar producto" }));
     expect(eliminarProducto).not.toHaveBeenCalled();
-    expect(screen.getByText(/para siempre/)).toBeTruthy();
+    expect(within(panel()).getByText(/para siempre/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Sí, eliminar" }));
 
     await waitFor(() => expect(eliminarProducto).toHaveBeenCalledWith(1));
     expect(await screen.findByText('"Muzzarella" se eliminó')).toBeTruthy();
@@ -126,58 +150,41 @@ describe("PanelProductos: eliminar", () => {
   it("se puede arrepentir", () => {
     abrir();
 
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar producto" }));
-    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Eliminar producto" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "No, volver" }));
 
     expect(eliminarProducto).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Eliminar producto" })).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: "Eliminar producto" })).toBeTruthy();
   });
 
-  it("si no se puede eliminar muestra el error y deja el detalle abierto", async () => {
+  it("si no se puede eliminar muestra el error y deja el panel abierto", async () => {
     vi.mocked(eliminarProducto).mockRejectedValue(new Error("500"));
     abrir();
 
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar producto" }));
-    fireEvent.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Eliminar producto" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Sí, eliminar" }));
 
     expect(await screen.findByText("No se pudo eliminar el producto. Probá de nuevo.")).toBeTruthy();
     expect(refrescar).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Nombre")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeTruthy();
   });
 });
 
 describe("PanelProductos: agregar", () => {
-  it("el botón de arriba abre el formulario, crea el producto y avisa", async () => {
+  it("el botón de arriba abre el mismo panel vacío, crea el producto y avisa", async () => {
     vi.mocked(crearProducto).mockResolvedValue({ id: 3, nombre: "Fugazzeta", precio: 9500, tipo: "PIZZA" });
     render(<PanelProductos productos={[muzza]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
-    expect(screen.getByText("Producto nuevo")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Fugazzeta" } });
-    fireEvent.change(screen.getByLabelText("Precio en pesos"), { target: { value: "9500" } });
-    fireEvent.submit(screen.getByLabelText("Nombre").closest("form") as HTMLFormElement);
+    expect(within(panel()).getByRole("heading", { name: "Producto nuevo" })).toBeTruthy();
+    expect(within(panel()).queryByRole("button", { name: "Eliminar producto" })).toBeNull();
+    fireEvent.change(within(panel()).getByLabelText("Nombre"), { target: { value: "Fugazzeta" } });
+    fireEvent.change(within(panel()).getByLabelText("Precio en pesos"), { target: { value: "9500" } });
+    fireEvent.submit(within(panel()).getByLabelText("Nombre").closest("form") as HTMLFormElement);
 
     await waitFor(() => expect(crearProducto).toHaveBeenCalledWith({ nombre: "Fugazzeta", precio: 9500, tipo: "PIZZA" }));
     expect(await screen.findByText('"Fugazzeta" se agregó')).toBeTruthy();
     expect(refrescar).toHaveBeenCalled();
-  });
-
-  it("abrir el formulario de producto nuevo cierra el producto que estaba desplegado", () => {
-    render(<PanelProductos productos={[muzza]} />);
-
-    fireEvent.click(fila("Muzzarella"));
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
-
-    expect(fila("Muzzarella").getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText("Producto nuevo")).toBeTruthy();
-  });
-
-  it("el botón de arriba cierra el formulario de producto nuevo", () => {
-    render(<PanelProductos productos={[muzza]} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
-
-    expect(screen.queryByText("Producto nuevo")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

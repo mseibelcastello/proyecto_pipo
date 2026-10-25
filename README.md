@@ -56,14 +56,14 @@ Después de traer cambios con `git pull` o `git merge`, correr `npm install` en 
 proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
 │   └── src/
-│       ├── app/                            # Páginas (rutas): / (panel), /productos (la lista de productos, que se despliegan para editar o eliminar), /stock, /usuarios (solo ADMIN), /login, /registro, /recuperar, /verificar y /restablecer
+│       ├── app/                            # Páginas (rutas): / (panel), /productos (la lista de productos; cada uno abre un panel lateral para editarlo o eliminarlo), /stock, /usuarios (solo ADMIN), /login, /registro, /recuperar, /verificar y /restablecer
 │       ├── components/
 │       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
 │       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña), Icono, EnlaceNavegacion
 │       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
-│       │   │                               #   ChipTipo, MenuHamburguesa, Opcion, Contador, FilaStock, PasosCuenta (los tres pasos para tener una cuenta)
+│       │   │                               #   ChipTipo, MenuHamburguesa, Opcion, Contador, FilaStock, PasosCuenta (los tres pasos para tener una cuenta), TarjetaStock, ControlCantidad
 │       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion (celular) y EnlacesNavegacion (desde 768px), BotonSesion,
-│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, PanelProductos (la lista), FilaProducto (el recuadro que se despliega),
+│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, PanelProductos (la lista), FilaProducto (el recuadro tocable), PanelDeProducto y PanelDeStock (los paneles laterales, sobre PanelLateral), TableroStock,
 │       │   │                               #   StockDelDia, Dashboard, UltimosProductos
 │       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
 │       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
@@ -221,9 +221,9 @@ npm run lint
 npm test         # tests (Vitest)
 ```
 
-**Productos:** `/productos` es una sola pantalla con la lista de productos como recuadros (nombre, tipo y precio). Al tocar uno se despliega con su detalle: el formulario con los datos actuales, para editarlo, y abajo «Eliminar producto», que pide confirmación. Hay un solo producto desplegado a la vez. El botón de arriba agrega uno nuevo, y un aviso cuenta lo último que se hizo. Esta pantalla no muestra nada del stock. Los links viejos (`/productos/lista`, `/nuevo`, `/editar`, `/eliminar`) redirigen a `/productos`.
+**Productos:** `/productos` es una sola pantalla con la lista de productos como recuadros (nombre, tipo y precio). Al tocar uno se abre desde la derecha un panel lateral con solo ese producto: sus datos para editar («Guardar cambios») y abajo «Eliminar producto», que pide confirmación. El botón «Agregar producto» abre el mismo panel vacío. El panel es un `<dialog>` modal: se cierra con la X, con Escape o tocando el fondo oscuro, y en el celular ocupa toda la pantalla. Un aviso cuenta lo último que se hizo. Esta pantalla no muestra nada del stock. Los links viejos (`/productos/lista`, `/nuevo`, `/editar`, `/eliminar`) redirigen a `/productos`.
 
-**Stock:** `/stock` es aparte. Cada producto tiene `−`, `+` y `+10`; si hay cantidades sin guardar aparece un aviso y el navegador pregunta antes de cerrar o recargar la pestaña.
+**Stock:** `/stock` es un tablero con una tarjeta por producto (pizzas y empanadas, agrupadas): el número grande es lo que queda hoy, con «quedan de N» y una barra que se vacía con las ventas. El color avisa de un vistazo: verde bien, amarillo queda poco (20 % o menos), rojo agotado, gris punteado sin cargar. Arriba, cuánto queda en total de pizzas y de empanadas. Sin nada cargado, la pantalla invita a «Copiar el de ayer» (con stock ya cargado, el botón pide confirmación porque reemplaza lo de hoy). Al tocar una tarjeta se abre el mismo panel lateral de Productos: un número grande que se escribe (teclado numérico del celular) o se arma con `−`/`+` y atajos (pizzas +1, +5, +10; empanadas +6, +12, +24, o sea media docena, docena y dos docenas), con «van a quedar N». «Guardar» guarda **solo ese producto**; «Guardar y seguir con …» guarda y pasa al próximo sin cerrar el panel, para cargar el día de corrido; «Marcar agotado» deja lo cargado igual a lo vendido. No se puede cargar menos de lo ya vendido. No hay un «guardar todo» ni cambios pendientes que perder.
 
 **Cómo se cargan los datos:** las pantallas son componentes de servidor. El servidor de Next pide los datos al backend (`services/servidor.ts`, reenviando la cookie de sesión) y el HTML llega ya con ellos; mientras tanto se ve la tarjeta con una barra de carga (`Suspense`). Para cambiar algo (guardar un producto, el stock, cerrar sesión) los componentes de cliente usan `services/api.ts` desde el navegador. Si el backend no responde, `app/error.tsx` muestra el aviso con un botón para reintentar.
 
