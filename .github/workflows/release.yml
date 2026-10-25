@@ -39,8 +39,10 @@ jobs:
           set -euo pipefail
           version="${ETIQUETA#v}"
           corto="${GITHUB_SHA::7}"
+          digest() { docker buildx imagetools inspect "$1" | grep -m1 '^Digest:' | awk '{print $2}'; }
           for nombre in backend frontend; do
             origen="ghcr.io/${REPO}-${nombre}:sha-${corto}"
+            destino="ghcr.io/${REPO}-${nombre}:${version}"
             # El CI de main puede estar todavía armando las imágenes: se espera hasta 15 minutos.
             for intento in $(seq 1 45); do
               if docker buildx imagetools inspect "$origen" >/dev/null 2>&1; then
@@ -53,8 +55,17 @@ jobs:
               echo "Esperando a que el CI arme $origen ($intento/45)..."
               sleep 20
             done
-            docker buildx imagetools create --tag "ghcr.io/${REPO}-${nombre}:${version}" "$origen"
-            echo "Listo: ghcr.io/${REPO}-${nombre}:${version}"
+            # Se sube la MISMA imagen con otra etiqueta (pull, tag, push): queda en la misma versión de ghcr.io.
+            # No usar "docker buildx imagetools create": arma un índice aparte que apunta a la imagen, y la
+            # limpieza podría borrar la imagen a la que apunta y dejar rota la versión con número.
+            docker pull --quiet "$origen" > /dev/null
+            docker tag "$origen" "$destino"
+            docker push --quiet "$destino" > /dev/null
+            if [ "$(digest "$origen")" != "$(digest "$destino")" ]; then
+              echo "::error::$destino no quedó idéntica a $origen. No usar esa versión."
+              exit 1
+            fi
+            echo "Listo: $destino (idéntica a $origen)"
           done
       - name: Crear el release en GitHub
         env:

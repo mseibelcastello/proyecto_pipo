@@ -60,6 +60,13 @@ id_de() { docker image inspect -f "{{.Id}}" "$1" 2>/dev/null || echo "-"; }
 git_dueno() { sudo -u "$USUARIO" git "$@"; }          # git con el dueño del repo, no como root
 guardar_version() { echo "$TAG" > "$ESTADO"; chown "$USUARIO": "$ESTADO" 2>/dev/null || true; }
 
+# Imagen (con su etiqueta) con la que se creó el contenedor en ejecución de un servicio; vacío si no está corriendo.
+imagen_pedida_de() {
+  local cid; cid="$(docker compose ps -q --status running "$1" 2>/dev/null | head -1)"
+  [ -n "$cid" ] || return 0
+  docker inspect -f '{{.Config.Image}}' "$cid" 2>/dev/null || true
+}
+
 # Commit del que salió la imagen del backend que está corriendo (lo deja el CI como etiqueta de la imagen).
 commit_corriendo() {
   local cid; cid="$(docker compose ps -q --status running backend 2>/dev/null | head -1)"
@@ -137,15 +144,21 @@ actualizar() {
   fi
 
   # Lo que corre hoy, para poder decir cómo volver.
-  local rev_ant tag_ant volver
-  rev_ant="$(commit_corriendo)"; tag_ant="${GUARDADA:-latest}"
-  volver="$tag_ant"; [ -n "$rev_ant" ] && volver="sha-${rev_ant:0:7}"
+  # Primero de lo que está corriendo; si la app estaba apagada, de la imagen que ya estaba descargada.
+  local rev_ant volver=""
+  rev_ant="$(commit_corriendo)"
+  [ -n "$rev_ant" ] || rev_ant="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG_B" 2>/dev/null || true)"
+  [ -n "$rev_ant" ] && volver="sha-${rev_ant:0:7}"
+  [ -z "$volver" ] && [ -n "$GUARDADA" ] && [ "$GUARDADA" != latest ] && volver="$GUARDADA"
 
   respaldo
 
   local ant_b ant_f; ant_b="$(id_de "$IMG_B")"; ant_f="$(id_de "$IMG_F")"
   docker compose pull || { echo "No pude bajar las imágenes de la versión $TAG (¿existe? ¿venció el login a ghcr.io? ver docker login)."; exit 1; }
-  if [ "$ant_b" = "$(id_de "$IMG_B")" ] && [ "$ant_f" = "$(id_de "$IMG_F")" ] && [ -n "$(docker compose ps -q --status running)" ]; then
+  # "Ya está" solo si lo que corre salió de esa misma etiqueta (si no, después de volver atrás a un sha-<commit>
+  # un update a latest diría que no hay nada que hacer) y la imagen no cambió al bajarla.
+  if [ "$ant_b" = "$(id_de "$IMG_B")" ] && [ "$ant_f" = "$(id_de "$IMG_F")" ] \
+     && [ "$(imagen_pedida_de backend)" = "$IMG_B" ] && [ "$(imagen_pedida_de frontend)" = "$IMG_F" ]; then
     echo "Ya está corriendo la versión $TAG. No hay nada que reiniciar."
     guardar_version
     docker compose ps --format "table {{.Service}}\t{{.Status}}"
@@ -168,9 +181,15 @@ actualizar() {
   estado
   echo "Listo: versión $TAG."
   echo
-  echo "Para volver a la versión anterior:                 sudo $0 update $volver"
-  echo "Si esta versión cambió la base (migración), además: sudo $0 restore <respaldo> $volver"
-  echo "   (los respaldos se ven con: sudo $0 restore)"
+  local nuevo; nuevo="$(commit_corriendo)"
+  if [ -n "$volver" ] && [ "$volver" != "sha-${nuevo:0:7}" ]; then
+    echo "Para volver a la versión anterior:                 sudo $0 update $volver"
+    echo "Si esta versión cambió la base (migración), además: sudo $0 restore <respaldo> $volver"
+    echo "   (los respaldos se ven con: sudo $0 restore)"
+  else
+    echo "No sé cuál era la versión anterior (la imagen que había no traía el commit). Para volver a una:"
+    echo "   sudo $0 update sha-<commit>       (los commits están en GitHub); con migración: sudo $0 restore <respaldo> sha-<commit>"
+  fi
 }
 
 # Vuelve la base a un respaldo y, si se indica una versión, también la app. Es lo que hace falta para volver atrás
