@@ -70,7 +70,9 @@ public class SecurityConfig {
 				.authorizeHttpRequests(reglas -> reglas
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 						// Cualquiera puede pedir una cuenta; queda pendiente hasta que un administrador la acepta.
-						.requestMatchers(HttpMethod.POST, "/api/auth/registro").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/verificar-mail",
+								"/api/auth/olvide-clave", "/api/auth/olvide-usuario", "/api/auth/restablecer-clave")
+						.permitAll()
 						// Cerrar sesión no necesita estar autenticado: con un token vencido también hay que
 						// poder borrar la cookie.
 						.requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
@@ -100,7 +102,8 @@ public class SecurityConfig {
 	// Rutas públicas que no deben mirar la cookie: si el navegador trae una vencida o inválida (la sesión
 	// venció, o el backend se reinició con otra clave), el filtro la rechazaría con 401 antes de llegar a la
 	// ruta, y el usuario no podría iniciar sesión de nuevo ni cerrarla.
-	private static final Set<String> RUTAS_QUE_IGNORAN_LA_COOKIE = Set.of("/api/auth/login", "/api/auth/registro", "/api/auth/logout");
+	private static final Set<String> RUTAS_QUE_IGNORAN_LA_COOKIE = Set.of("/api/auth/login", "/api/auth/registro", "/api/auth/verificar-mail",
+			"/api/auth/olvide-clave", "/api/auth/olvide-usuario", "/api/auth/restablecer-clave", "/api/auth/logout");
 
 	// Lee el token de la cookie en vez del header Authorization.
 	private static BearerTokenResolver resolverDesdeCookie(String nombreCookie) {

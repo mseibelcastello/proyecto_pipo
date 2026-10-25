@@ -32,7 +32,8 @@ public class UsuariosIniciales {
 	CommandLineRunner crearAdminInicial(UsuarioRepository repository, PasswordEncoder passwordEncoder,
 			Environment entorno,
 			@Value("${pipo.admin.username:admin}") String username,
-			@Value("${pipo.admin.password:}") String password) {
+			@Value("${pipo.admin.password:}") String password,
+			@Value("${pipo.admin.email:}") String email) {
 		return args -> {
 			if (repository.count() > 0) {
 				return;
@@ -55,7 +56,8 @@ public class UsuariosIniciales {
 			}
 
 			String nombre = AuthService.normalizar(username);
-			repository.save(new Usuario(null, nombre, passwordEncoder.encode(contrasenia), Rol.ADMIN,
+			String mail = email.isBlank() ? null : AuthService.normalizar(email);
+			repository.save(new Usuario(null, nombre, passwordEncoder.encode(contrasenia), mail, Rol.ADMIN,
 					EstadoUsuario.ACTIVO));
 			if (generada) {
 				// Única vez que se muestra: en dev, para poder entrar la primera vez.

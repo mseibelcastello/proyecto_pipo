@@ -14,8 +14,8 @@ vi.mock("@/services/api", async (importar) => ({
   eliminarUsuario: vi.fn(),
 }));
 
-const pendiente: UsuarioAdmin = { id: 3, username: "nuevo", rol: "USUARIO", estado: "PENDIENTE" };
-const activo: UsuarioAdmin = { id: 2, username: "beto", rol: "USUARIO", estado: "ACTIVO" };
+const pendiente: UsuarioAdmin = { id: 3, username: "nuevo", email: "nuevo@ejemplo.com", rol: "USUARIO", estado: "PENDIENTE" };
+const activo: UsuarioAdmin = { id: 2, username: "beto", email: null, rol: "USUARIO", estado: "ACTIVO" };
 
 const fila = (usuario: UsuarioAdmin, esYo = false) =>
   render(<ul><FilaUsuario usuario={usuario} esYo={esYo} /></ul>);
@@ -24,6 +24,12 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe("FilaUsuario pendiente", () => {
+  it("muestra el mail con el que se registró", () => {
+    fila(pendiente);
+
+    expect(screen.getByText("nuevo@ejemplo.com")).toBeTruthy();
+  });
+
   it("acepta con el rol elegido y vuelve a pedir la lista", async () => {
     vi.mocked(aceptarUsuario).mockResolvedValue({ ...pendiente, estado: "ACTIVO", rol: "ADMIN" });
     fila(pendiente);

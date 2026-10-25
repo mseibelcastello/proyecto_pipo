@@ -2,69 +2,163 @@ package com.proyecto.pipo.service;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.proyecto.pipo.dto.RegistroRequest;
 import com.proyecto.pipo.dto.UsuarioAdminResponse;
 import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.DemasiadasSolicitudesException;
+import com.proyecto.pipo.exception.DemasiadosEnviosException;
+import com.proyecto.pipo.exception.EmailExistenteException;
 import com.proyecto.pipo.exception.OperacionNoPermitidaException;
 import com.proyecto.pipo.exception.UsuarioExistenteException;
 import com.proyecto.pipo.exception.UsuarioNoEncontradoException;
+import com.proyecto.pipo.mail.Correo;
 import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
+import com.proyecto.pipo.model.TipoToken;
+import com.proyecto.pipo.model.TokenUsuario;
 import com.proyecto.pipo.model.Usuario;
+import com.proyecto.pipo.repository.TokenUsuarioRepository;
 import com.proyecto.pipo.repository.UsuarioRepository;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-// Registro de usuarios nuevos (quedan PENDIENTES) y administración: aceptar, cambiar el rol, eliminar.
-// Los logs llevan ids y no nombres de usuario (los escribe quien se registra).
+// Registro de usuarios nuevos y administración: aceptar, cambiar el rol, eliminar.
+// El registro tiene dos pasos: la cuenta queda SIN_VERIFICAR hasta que la persona confirma su mail (ver
+// CuentaService) y recién entonces pasa a PENDIENTE, que es lo que ve el administrador.
+// Los logs llevan ids y no nombres de usuario ni mails (los escribe quien se registra).
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class UsuarioService {
 
-	// Cualquiera puede registrarse, así que se limita cuántas solicitudes pueden esperar a la vez:
-	// evita que alguien llene la base de cuentas pendientes.
+	// Cualquiera puede registrarse, así que se limita cuántas cuentas pueden esperar: las que esperan la
+	// respuesta de un administrador y las que todavía no confirmaron el mail. Evita llenar la base de cuentas.
 	static final int MAX_PENDIENTES = 50;
+	static final int MAX_SIN_VERIFICAR = 200;
 
 	private final UsuarioRepository repository;
+	private final TokenUsuarioRepository tokensRepository;
+	private final TokenUsuarioService tokens;
 	private final PasswordEncoder passwordEncoder;
+	private final Correo correo;
+	private final LimiteEnvios limite;
+	private final TransactionTemplate transaccion;
+	private final String urlApp;
 
-	// El usuario nuevo siempre entra como USUARIO pendiente: el rol lo decide el administrador al aceptarlo.
-	@Transactional
+	public UsuarioService(UsuarioRepository repository, TokenUsuarioRepository tokensRepository,
+			TokenUsuarioService tokens, PasswordEncoder passwordEncoder, Correo correo, LimiteEnvios limite,
+			PlatformTransactionManager transacciones, @Value("${pipo.app.url:http://localhost:3000}") String urlApp) {
+		this.repository = repository;
+		this.tokensRepository = tokensRepository;
+		this.tokens = tokens;
+		this.passwordEncoder = passwordEncoder;
+		this.correo = correo;
+		this.limite = limite;
+		this.transaccion = new TransactionTemplate(transacciones);
+		this.urlApp = urlApp.endsWith("/") ? urlApp.substring(0, urlApp.length() - 1) : urlApp;
+	}
+
+	// La cuenta nueva siempre entra como USUARIO sin verificar: el rol lo decide el administrador al aceptarla.
+	// Se manda el mail de verificación antes de terminar; si no se puede mandar, no queda nada guardado.
+	// Un nombre o un mail de una cuenta que nunca se verificó se puede volver a pedir (así quien no recibió el
+	// mail puede registrarse de nuevo, y nadie se queda con un nombre sin haber confirmado nada).
 	public UsuarioResponse registrar(RegistroRequest datos) {
 		String username = AuthService.normalizar(datos.getUsername());
-		if (repository.findByUsername(username).isPresent()) {
+		String email = normalizarEmail(datos.getEmail());
+
+		limpiarVencidas();
+		Usuario conEseNombre = repository.findByUsername(username).orElse(null);
+		Usuario conEseMail = repository.findByEmail(email).orElse(null);
+		if (conEseNombre != null && conEseNombre.getEstado() != EstadoUsuario.SIN_VERIFICAR) {
 			throw new UsuarioExistenteException();
 		}
-		if (repository.countByEstado(EstadoUsuario.PENDIENTE) >= MAX_PENDIENTES) {
-			log.warn("Registro rechazado: ya hay {} solicitudes pendientes", MAX_PENDIENTES);
+		if (conEseMail != null && conEseMail.getEstado() != EstadoUsuario.SIN_VERIFICAR) {
+			throw new EmailExistenteException();
+		}
+		if (repository.countByEstado(EstadoUsuario.PENDIENTE) >= MAX_PENDIENTES
+				|| repository.countByEstado(EstadoUsuario.SIN_VERIFICAR) >= MAX_SIN_VERIFICAR) {
+			log.warn("Registro rechazado: hay demasiadas solicitudes sin responder");
 			throw new DemasiadasSolicitudesException();
+		}
+		if (!limite.permitir(email)) {
+			throw new DemasiadosEnviosException();
+		}
+
+		String hash = passwordEncoder.encode(datos.getPassword());
+		Creada creada;
+		try {
+			creada = transaccion.execute(estado -> {
+				Stream.of(conEseNombre, conEseMail).filter(Objects::nonNull).distinct().forEach(this::borrarCompleto);
+				repository.flush();
+				Usuario nuevo = repository.saveAndFlush(
+						new Usuario(null, username, hash, email, Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR));
+				return new Creada(nuevo, tokens.crear(nuevo, TipoToken.VERIFICACION));
+			});
+		} catch (DataIntegrityViolationException e) {
+			// Dos registros con el mismo nombre o mail a la vez: el segundo choca con el índice único.
+			throw new UsuarioExistenteException();
 		}
 
 		try {
-			Usuario nuevo = repository.saveAndFlush(
-					new Usuario(null, username, passwordEncoder.encode(datos.getPassword()), Rol.USUARIO,
-							EstadoUsuario.PENDIENTE));
-			log.info("Solicitud de registro id={}", nuevo.getId());
-			return new UsuarioResponse(nuevo.getUsername(), nuevo.getRol());
-		} catch (DataIntegrityViolationException e) {
-			// Dos registros con el mismo nombre a la vez: el segundo choca con el índice único.
-			throw new UsuarioExistenteException();
+			correo.enviar(email, "Confirmá tu mail en Pipo", """
+					Hola %s,
+
+					Para terminar de pedir tu cuenta en Pipo, confirmá tu mail entrando a este link (dura 24 horas):
+
+					%s/verificar?token=%s
+
+					Después de confirmarlo, un administrador va a revisar tu solicitud.
+
+					Si no pediste esta cuenta, ignorá este mail.
+					""".formatted(username, urlApp, creada.codigo()));
+		} catch (RuntimeException e) {
+			transaccion.executeWithoutResult(estado -> borrarCompleto(creada.usuario()));
+			throw e;
 		}
+		log.info("Registro nuevo id={}, falta confirmar el mail", creada.usuario().getId());
+		return new UsuarioResponse(username, Rol.USUARIO);
 	}
 
-	// Las solicitudes pendientes primero; dentro de cada grupo, por nombre.
+	private record Creada(Usuario usuario, String codigo) {
+	}
+
+	// Las cuentas que nunca confirmaron el mail y cuyo link ya venció no tienen sentido: se borran.
+	private void limpiarVencidas() {
+		transaccion.executeWithoutResult(estado -> {
+			List<TokenUsuario> vencidos = tokensRepository.findByTipoAndVenceEnBefore(TipoToken.VERIFICACION,
+					System.currentTimeMillis());
+			vencidos.stream().map(TokenUsuario::getUsuario)
+					.filter(usuario -> usuario.getEstado() == EstadoUsuario.SIN_VERIFICAR)
+					.forEach(this::borrarCompleto);
+			tokensRepository.deleteAll(vencidos);
+		});
+	}
+
+	private void borrarCompleto(Usuario usuario) {
+		tokensRepository.deleteByUsuarioId(usuario.getId());
+		repository.delete(usuario);
+	}
+
+	static String normalizarEmail(String email) {
+		return AuthService.normalizar(email);
+	}
+
+	// Las solicitudes pendientes primero; dentro de cada grupo, por nombre. Quien todavía no confirmó el mail
+	// no se muestra: para el administrador no existe hasta entonces.
 	@Transactional(readOnly = true)
 	public List<UsuarioAdminResponse> listar() {
 		return repository.findAll().stream()
+				.filter(usuario -> usuario.getEstado() != EstadoUsuario.SIN_VERIFICAR)
 				.sorted(Comparator.comparing((Usuario u) -> u.getEstado() == EstadoUsuario.ACTIVO)
 						.thenComparing(Usuario::getUsername))
 				.map(UsuarioAdminResponse::de)
@@ -74,6 +168,9 @@ public class UsuarioService {
 	@Transactional
 	public UsuarioAdminResponse aceptar(Long id, Rol rol) {
 		Usuario usuario = buscar(id);
+		if (usuario.getEstado() == EstadoUsuario.SIN_VERIFICAR) {
+			throw new OperacionNoPermitidaException("Esa persona todavía no confirmó su mail");
+		}
 		if (usuario.getEstado() != EstadoUsuario.PENDIENTE) {
 			throw new OperacionNoPermitidaException("Ese usuario ya estaba aceptado");
 		}
@@ -106,7 +203,7 @@ public class UsuarioService {
 		if (esElMismo(usuario, quienActua)) {
 			throw new OperacionNoPermitidaException("No podés eliminar tu propio usuario");
 		}
-		repository.delete(usuario);
+		borrarCompleto(usuario);
 		log.info("Usuario id={} eliminado", id);
 	}
 

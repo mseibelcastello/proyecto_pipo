@@ -237,4 +237,14 @@ class AuthServiceTests {
 		assertThatThrownBy(() -> service.yo("ana")).isInstanceOf(CredencialesInvalidasException.class);
 	}
 
+	@Test
+	void unaCuentaSinVerificarElMailNoEntraAunqueLaContraseniaSeaCorrecta() {
+		Usuario sinVerificar = usuario("ana", Rol.USUARIO);
+		sinVerificar.setEstado(EstadoUsuario.SIN_VERIFICAR);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(sinVerificar));
+
+		assertThatThrownBy(() -> service.login(datos("ana", CLAVE)))
+				.isInstanceOf(com.proyecto.pipo.exception.MailSinVerificarException.class);
+	}
+
 }

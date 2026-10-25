@@ -10,7 +10,11 @@ import {
   ErrorValidacion,
   guardarStock,
   login,
+  olvideElUsuario,
+  olvideLaClave,
   registrar,
+  restablecerClave,
+  verificarMail,
 } from "./api";
 
 const fetchFalso = vi.fn();
@@ -142,18 +146,18 @@ describe("registrar", () => {
   it("envía usuario y contraseña a /api/auth/registro sin pedir sesión", async () => {
     fetchFalso.mockResolvedValueOnce(responder(201, { username: "ana", rol: "USUARIO" }));
 
-    await expect(registrar("ana", "clave-segura-1")).resolves.toEqual({ username: "ana", rol: "USUARIO" });
+    await expect(registrar("ana", "ana@ejemplo.com", "clave-segura-1")).resolves.toEqual({ username: "ana", rol: "USUARIO" });
 
     const [url, init] = fetchFalso.mock.calls[0];
     expect(url).toBe("/api/auth/registro");
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ username: "ana", password: "clave-segura-1" });
+    expect(JSON.parse(init.body)).toEqual({ username: "ana", email: "ana@ejemplo.com", password: "clave-segura-1" });
   });
 
-  it.each([400, 409, 429])("un %s trae el motivo por campo", async (estado) => {
+  it.each([400, 409, 429, 503])("un %s trae el motivo por campo", async (estado) => {
     fetchFalso.mockResolvedValueOnce(responder(estado, { username: "Ese nombre de usuario ya está en uso" }));
 
-    const error = await registrar("ana", "clave-segura-1").catch((e) => e);
+    const error = await registrar("ana", "ana@ejemplo.com", "clave-segura-1").catch((e) => e);
 
     expect(error).toBeInstanceOf(ErrorValidacion);
     expect(error.errores.username).toBe("Ese nombre de usuario ya está en uso");
@@ -162,7 +166,7 @@ describe("registrar", () => {
   it("un 401 no vuelve al login: sin sesión es lo normal", async () => {
     fetchFalso.mockResolvedValueOnce(responder(401));
 
-    await expect(registrar("ana", "clave-segura-1")).rejects.toThrow("El backend respondió 401");
+    await expect(registrar("ana", "ana@ejemplo.com", "clave-segura-1")).rejects.toThrow("El backend respondió 401");
     expect(irA).not.toHaveBeenCalled();
   });
 });
@@ -204,5 +208,57 @@ describe("administración de usuarios", () => {
 
     expect(error).toBeInstanceOf(ErrorValidacion);
     expect(error.errores.general).toBe("No podés eliminar tu propio usuario");
+  });
+});
+
+describe("cuenta por mail", () => {
+  it("confirma el mail con el código del link, sin pedir sesión", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(204));
+
+    await expect(verificarMail("abc")).resolves.toBeUndefined();
+
+    const [url, init] = fetchFalso.mock.calls[0];
+    expect(url).toBe("/api/auth/verificar-mail");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ token: "abc" });
+  });
+
+  it("un link vencido trae el motivo", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(400, { general: "El link no es válido o ya venció. Pedí uno nuevo" }));
+
+    const error = await verificarMail("viejo").catch((e) => e);
+
+    expect(error).toBeInstanceOf(ErrorValidacion);
+    expect(error.errores.general).toBe("El link no es válido o ya venció. Pedí uno nuevo");
+    expect(irA).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["olvideLaClave", olvideLaClave, "/api/auth/olvide-clave"],
+    ["olvideElUsuario", olvideElUsuario, "/api/auth/olvide-usuario"],
+  ])("%s manda el mail y acepta la respuesta 202 sin cuerpo", async (_nombre, funcion, ruta) => {
+    fetchFalso.mockResolvedValueOnce(responder(202));
+
+    await expect(funcion("ana@ejemplo.com")).resolves.toBeUndefined();
+
+    expect(fetchFalso.mock.calls[0][0]).toBe(ruta);
+    expect(JSON.parse(fetchFalso.mock.calls[0][1].body)).toEqual({ email: "ana@ejemplo.com" });
+  });
+
+  it("un mail con formato inválido trae el error del campo", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(400, { email: "El mail no es válido" }));
+
+    const error = await olvideLaClave("roto").catch((e) => e);
+
+    expect(error.errores.email).toBe("El mail no es válido");
+  });
+
+  it("restablece la contraseña con el código y la contraseña nueva", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(204));
+
+    await restablecerClave("abc", "clave-nueva-123");
+
+    expect(fetchFalso.mock.calls[0][0]).toBe("/api/auth/restablecer-clave");
+    expect(JSON.parse(fetchFalso.mock.calls[0][1].body)).toEqual({ token: "abc", password: "clave-nueva-123" });
   });
 });

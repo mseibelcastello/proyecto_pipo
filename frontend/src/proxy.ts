@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 const COOKIE_SESION = "pipo_token";
 
 // Pantallas a las que se entra sin haber iniciado sesión.
-const RUTAS_SIN_SESION = ["/login", "/registro"];
+const RUTAS_SIN_SESION = ["/login", "/registro", "/verificar", "/recuperar", "/restablecer"];
 
 // Chequeo optimista: solo mira si la cookie existe para mandar al login sin pasar por la página.
 // No valida el token (eso lo hace el backend en cada llamada a /api): una cookie vencida o falsa

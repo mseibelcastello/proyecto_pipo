@@ -1,6 +1,7 @@
 export type Rol = "ADMIN" | "USUARIO";
 
-export type EstadoUsuario = "PENDIENTE" | "ACTIVO";
+// SIN_VERIFICAR (no confirmó el mail) no le llega nunca a la pantalla del administrador.
+export type EstadoUsuario = "SIN_VERIFICAR" | "PENDIENTE" | "ACTIVO";
 
 // Quién está logueado.
 export type Usuario = {
@@ -12,6 +13,7 @@ export type Usuario = {
 export type UsuarioAdmin = {
   id: number;
   username: string;
+  email: string | null; // los usuarios anteriores a pedir el mail no lo tienen
   rol: Rol;
   estado: EstadoUsuario;
 };

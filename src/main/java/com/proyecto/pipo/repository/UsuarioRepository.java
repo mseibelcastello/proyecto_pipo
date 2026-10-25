@@ -12,6 +12,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
 	Optional<Usuario> findByUsername(String username);
 
+	Optional<Usuario> findByEmail(String email);
+
 	long countByEstado(EstadoUsuario estado);
 
 	long countByRolAndEstado(Rol rol, EstadoUsuario estado);

@@ -11,6 +11,7 @@ import styles from "@/styles/organisms/CuadroLogin.module.css";
 // Cuadro para pedir una cuenta nueva. No inicia sesión: un administrador tiene que aceptarla primero.
 export default function CuadroRegistro() {
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repetida, setRepetida] = useState("");
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -27,7 +28,7 @@ export default function CuadroRegistro() {
     setErrores({});
     setEnviando(true);
     try {
-      await registrar(username, password);
+      await registrar(username, email, password);
       setEnviada(true);
     } catch (e) {
       setErrores(
@@ -52,7 +53,9 @@ export default function CuadroRegistro() {
           <>
             <div className={styles.separado}>
               <Aviso variante="ok">
-                Listo, tu solicitud quedó enviada. Un administrador tiene que aceptarla antes de que puedas entrar.
+                Te mandamos un mail a <strong>{email}</strong>. Tocá el link para confirmarlo (revisá también el spam):
+                recién entonces tu solicitud le llega a un administrador, que tiene que aceptarla antes de que puedas
+                entrar.
               </Aviso>
             </div>
             <Boton href="/login" bloque>
@@ -61,7 +64,9 @@ export default function CuadroRegistro() {
           </>
         ) : (
           <>
-            <p className={styles.texto}>Elegí un usuario y una contraseña. Un administrador va a revisar tu pedido.</p>
+            <p className={styles.texto}>
+              Elegí un usuario y una contraseña, y poné tu mail: te vamos a mandar un link para confirmarlo.
+            </p>
 
             <form onSubmit={enviar} noValidate>
               <CampoTexto
@@ -72,6 +77,16 @@ export default function CuadroRegistro() {
                 autoComplete="username"
                 maxLength={50}
                 error={errores.username}
+              />
+              <CampoTexto
+                id="registro-email"
+                etiqueta="Mail"
+                tipo="email"
+                valor={email}
+                onCambio={setEmail}
+                autoComplete="email"
+                maxLength={254}
+                error={errores.email}
               />
               <CampoTexto
                 id="registro-password"

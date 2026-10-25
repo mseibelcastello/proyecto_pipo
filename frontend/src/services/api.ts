@@ -128,22 +128,48 @@ export async function login(username: string, password: string): Promise<Usuario
   throw new ErrorLogin(mensaje);
 }
 
-// Pide una cuenta nueva. No inicia sesión: queda pendiente hasta que un administrador la acepta.
-// Un 400 (datos inválidos), 409 (el nombre ya existe) o 429 (demasiadas solicitudes) trae el motivo.
-export async function registrar(username: string, password: string): Promise<Usuario> {
-  const respuesta = await fetch("/api/auth/registro", {
+// Manda un POST de la pantalla de cuenta (sin sesión) cuya respuesta no trae cuerpo. Un 400, 409, 429 o 503 trae el
+// motivo en {campo: mensaje}.
+async function enviarCuenta(url: string, cuerpo: unknown): Promise<Response> {
+  const respuesta = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify(cuerpo),
   });
 
-  if (respuesta.ok) {
-    return respuesta.json();
-  }
-  if ([400, 409, 429].includes(respuesta.status)) {
+  if ([400, 409, 429, 503].includes(respuesta.status)) {
     throw new ErrorValidacion(await leerErrores(respuesta));
   }
-  throw new Error(`El backend respondió ${respuesta.status}`);
+  if (!respuesta.ok) {
+    throw new Error(`El backend respondió ${respuesta.status}`);
+  }
+  return respuesta;
+}
+
+// Pide una cuenta nueva. No inicia sesión: primero hay que confirmar el mail (le llega un link) y después un
+// administrador tiene que aceptarla. Un 409 trae "username" o "email" según cuál ya está en uso.
+export async function registrar(username: string, email: string, password: string): Promise<Usuario> {
+  const respuesta = await enviarCuenta("/api/auth/registro", { username, email, password });
+  return respuesta.json();
+}
+
+// El link del mail de confirmación: la cuenta pasa a esperar la respuesta del administrador.
+export async function verificarMail(token: string): Promise<void> {
+  await enviarCuenta("/api/auth/verificar-mail", { token });
+}
+
+// Los dos pedidos de recuperación responden lo mismo exista o no el mail: no se sabe si había una cuenta.
+export async function olvideLaClave(email: string): Promise<void> {
+  await enviarCuenta("/api/auth/olvide-clave", { email });
+}
+
+export async function olvideElUsuario(email: string): Promise<void> {
+  await enviarCuenta("/api/auth/olvide-usuario", { email });
+}
+
+// El link del mail de recuperación: elige la contraseña nueva. Vale una sola vez.
+export async function restablecerClave(token: string, password: string): Promise<void> {
+  await enviarCuenta("/api/auth/restablecer-clave", { token, password });
 }
 
 // Administración de usuarios (solo ADMIN). Un 400, 404 o 409 trae el motivo, por ejemplo "No podés eliminar tu propio usuario".

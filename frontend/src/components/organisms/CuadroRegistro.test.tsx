@@ -11,8 +11,9 @@ vi.mock("@/services/api", async (importar) => ({
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-function completar(usuario: string, clave: string, repetida: string) {
+function completar(usuario: string, clave: string, repetida: string, mail = "ana@ejemplo.com") {
   fireEvent.change(screen.getByLabelText("Usuario"), { target: { value: usuario } });
+  fireEvent.change(screen.getByLabelText("Mail"), { target: { value: mail } });
   fireEvent.change(screen.getByLabelText("Contraseña (mínimo 8 caracteres)"), { target: { value: clave } });
   fireEvent.change(screen.getByLabelText("Repetí la contraseña"), { target: { value: repetida } });
   fireEvent.click(screen.getByRole("button", { name: "Pedir cuenta" }));
@@ -28,14 +29,16 @@ describe("CuadroRegistro", () => {
     expect(registrar).not.toHaveBeenCalled();
   });
 
-  it("al enviar bien explica que falta que un administrador la acepte", async () => {
+  it("al enviar bien avisa que hay que confirmar el mail y que después un administrador la acepta", async () => {
     vi.mocked(registrar).mockResolvedValue({ username: "ana", rol: "USUARIO" });
     render(<CuadroRegistro />);
 
     completar("ana", "clave-segura-1", "clave-segura-1");
 
-    await waitFor(() => expect(registrar).toHaveBeenCalledWith("ana", "clave-segura-1"));
-    expect(await screen.findByText(/Un administrador tiene que aceptarla/)).toBeTruthy();
+    await waitFor(() => expect(registrar).toHaveBeenCalledWith("ana", "ana@ejemplo.com", "clave-segura-1"));
+    expect(await screen.findByText(/Te mandamos un mail a/)).toBeTruthy();
+    expect(screen.getByText("ana@ejemplo.com")).toBeTruthy();
+    expect(screen.getByText(/que tiene que aceptarla/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ir a iniciar sesión" })).toBeTruthy();
   });
 
@@ -46,7 +49,16 @@ describe("CuadroRegistro", () => {
     completar("ana", "clave-segura-1", "clave-segura-1");
 
     expect(await screen.findByText("Ese nombre de usuario ya está en uso")).toBeTruthy();
-    expect(screen.queryByText(/Un administrador tiene que aceptarla/)).toBeNull();
+    expect(screen.queryByText(/Te mandamos un mail a/)).toBeNull();
+  });
+
+  it("muestra el error del mail debajo del campo si ya está registrado", async () => {
+    vi.mocked(registrar).mockRejectedValue(new ErrorValidacion({ email: "Ese mail ya está registrado" }));
+    render(<CuadroRegistro />);
+
+    completar("ana", "clave-segura-1", "clave-segura-1");
+
+    expect(await screen.findByText("Ese mail ya está registrado")).toBeTruthy();
   });
 
   it("si no hay conexión, avisa con un mensaje general", async () => {

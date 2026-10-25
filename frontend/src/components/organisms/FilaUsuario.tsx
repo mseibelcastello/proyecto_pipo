@@ -58,6 +58,7 @@ export default function FilaUsuario({ usuario, esYo }: Props) {
       <div className={styles.datos}>
         <span className={styles.nombre}>{usuario.username}</span>
         {esYo && <Chip variante="corteza">Vos</Chip>}
+        {usuario.email && <span className={styles.rol}>{usuario.email}</span>}
         {esYo && <span className={styles.rol}>{ROLES[usuario.rol].etiqueta}</span>}
       </div>
 

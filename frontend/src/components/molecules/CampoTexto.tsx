@@ -12,7 +12,7 @@ type Props = {
   etiqueta: string;
   valor: string;
   onCambio: (valor: string) => void;
-  tipo?: "text" | "number" | "password";
+  tipo?: "text" | "number" | "password" | "email";
   paso?: string; // para campos numéricos
   error?: string;
   autoComplete?: string;

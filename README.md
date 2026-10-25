@@ -30,6 +30,7 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 - `spring-boot-starter-security`: Spring Security, protege la API (ver la sección Autenticación).
 - `spring-boot-starter-security-oauth2-resource-server`: firma y valida los JWT (Nimbus); el token viaja en una cookie.
 - `spring-boot-starter-flyway`: migraciones de la base (ver la sección Migraciones de la base).
+- `spring-boot-starter-mail`: envío de los mails de confirmación y de recuperación por SMTP (ver la sección Autenticación).
 - `lombok` (solo compilación): genera getters, setters y constructores con anotaciones (`@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor`). Requiere el `annotationProcessorPaths` configurado en `maven-compiler-plugin` (JDK 23+ no procesa anotaciones por defecto) y queda excluido del JAR final.
 
 Plugins de build:
@@ -222,7 +223,7 @@ npm test         # tests (Vitest)
 
 **Cómo se cargan los datos:** las pantallas son componentes de servidor. El servidor de Next pide los datos al backend (`services/servidor.ts`, reenviando la cookie de sesión) y el HTML llega ya con ellos; mientras tanto se ve la tarjeta con una barra de carga (`Suspense`). Para cambiar algo (guardar un producto, el stock, cerrar sesión) los componentes de cliente usan `services/api.ts` desde el navegador. Si el backend no responde, `app/error.tsx` muestra el aviso con un botón para reintentar.
 
-**Roles:** cualquier usuario ve el inicio, productos y stock; la pestaña y la pantalla de usuarios (`/usuarios`) son solo para ADMIN (`lib/permisos.ts`). El front las oculta y redirige, pero la barrera real es el backend (403 en `/api/usuarios`). Desde el login se llega a `/registro` para pedir una cuenta; esa pantalla y `/login` son las únicas que se abren sin sesión (`proxy.ts`).
+**Roles:** cualquier usuario ve el inicio, productos y stock; la pestaña y la pantalla de usuarios (`/usuarios`) son solo para ADMIN (`lib/permisos.ts`). El front las oculta y redirige, pero la barrera real es el backend (403 en `/api/usuarios`). Desde el login se llega a `/registro` (pedir una cuenta) y a `/recuperar` (cambiar la contraseña o recordar el usuario con el mail); los links de los mails abren `/verificar` y `/restablecer`. Esas pantallas y `/login` son las únicas que se abren sin sesión (`proxy.ts`).
 
 **Tests del front:** `npm test` corre Vitest (`*.test.ts` junto a cada archivo): formato, resumen, permisos, las llamadas de `api.ts` con `fetch` simulado y el hook `useStock`.
 
@@ -240,16 +241,22 @@ En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 
 ## Autenticación
 
-Toda la API exige estar logueado, salvo `POST /api/auth/login`, `POST /api/auth/registro` y `POST /api/auth/logout`. El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
+Toda la API exige estar logueado, salvo `POST /api/auth/login`, `/api/auth/logout` y los de la cuenta por mail (`registro`, `verificar-mail`, `olvide-clave`, `olvide-usuario`, `restablecer-clave`). El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
 
 | Endpoint | Descripción |
 |----------|-------------|
 | `POST /api/auth/login` | Recibe `{username, password}`, responde `{username, rol}` y crea la cookie. Tras 5 fallos seguidos de un usuario, bloquea ese usuario 15 minutos (429) |
-| `POST /api/auth/registro` | Pública. Recibe `{username, password}` (usuario de 3 a 50 caracteres con letras, números, `.`, `-` o `_`; contraseña de 8 a 72) y crea una cuenta **pendiente** con rol USUARIO (201). Si el nombre ya existe responde 409 y, si ya hay 50 solicitudes sin responder, 429 |
+| `POST /api/auth/registro` | Pública. Recibe `{username, email, password}` (usuario de 3 a 50 caracteres con letras, números, `.`, `-` o `_`; mail con formato válido; contraseña de 8 a 72) y crea una cuenta **sin verificar** con rol USUARIO (201). Manda el mail de confirmación; si no se puede mandar, no queda nada guardado (503). Responde 409 si el usuario o el mail ya existen y 429 si hay demasiadas solicitudes o se pidió otro mail hace menos de un minuto |
+| `POST /api/auth/verificar-mail` | Pública. Recibe `{token}` (el código del link del mail, que dura 24 horas) y pasa la cuenta a **pendiente**: recién ahí le aparece la solicitud al administrador |
+| `POST /api/auth/olvide-clave` | Pública. Recibe `{email}` y, si hay una cuenta confirmada con ese mail, manda un link (dura 1 hora, un solo uso) para elegir otra contraseña. Responde siempre 202 |
+| `POST /api/auth/olvide-usuario` | Pública. Recibe `{email}` y manda el nombre de usuario. Responde siempre 202 |
+| `POST /api/auth/restablecer-clave` | Pública. Recibe `{token, password}` del link de recuperación y cambia la contraseña. Gasta el link y cualquier otro que hubiera |
 | `POST /api/auth/logout` | Borra la cookie |
 | `GET /api/auth/me` | Devuelve el usuario logueado, con el rol que tiene en la base ahora |
 
-**Roles y cuentas.** Hay dos roles: `ADMIN` (ve todo y además gestiona los usuarios) y `USUARIO` (productos y stock, sin la parte de usuarios). Quien se registra desde el login queda `PENDIENTE` y no puede entrar (el login responde 403 "Tu cuenta todavía no fue aceptada por un administrador", solo si la contraseña era correcta) hasta que un administrador lo acepta y le da un rol. El primer ADMIN se crea con el `.env`.
+**Roles y cuentas.** Hay dos roles: `ADMIN` (ve todo y además gestiona los usuarios) y `USUARIO` (productos y stock, sin la parte de usuarios). El alta tiene tres pasos: 1) la persona se registra desde el login con usuario, mail y contraseña y queda `SIN_VERIFICAR`; 2) confirma su mail con el link que le llega y pasa a `PENDIENTE`, que es lo que ve el administrador; 3) un administrador la acepta y le da un rol, y queda `ACTIVO`. Mientras no esté activa no puede entrar: el login responde 403 con el motivo (solo si la contraseña era correcta, para no confirmar que el usuario existe). El primer ADMIN se crea con el `.env`. Se entra siempre con usuario y contraseña; el mail sirve para confirmar y recuperar la cuenta.
+
+**Mails.** `PIPO_APP_URL` es la dirección que llevan los links y `SPRING_MAIL_HOST`/`PORT`/`USERNAME`/`PASSWORD` configuran el servidor SMTP (ver `.env.example`; con Gmail hace falta una "contraseña de aplicación"). Sin SMTP, en `dev` los mails salen por el log del backend con el link para copiar, y en otros perfiles el registro falla. Los links llevan un código al azar de un solo uso y en la base solo se guarda su hash (SHA-256). Un mismo mail recibe como máximo un mail por minuto, los pedidos de recuperación responden igual exista o no el mail y se envían en segundo plano (así no se averigua qué mails están registrados), y quien nunca confirmó el mail puede volver a registrarse (las cuentas sin confirmar vencidas se borran solas). Los usuarios que existían antes de pedir el mail (y el admin, si no define `PIPO_ADMIN_EMAIL`) no tienen mail y, por ahora, no pueden recuperar la cuenta por esta vía.
 
 **Administración de usuarios** (solo ADMIN: el resto recibe 403 en todo `/api/usuarios`):
 
@@ -268,6 +275,9 @@ Variables de entorno:
 |----------|-----|
 | `PIPO_JWT_SECRET` | Clave de firma, mínimo 32 caracteres. Obligatoria fuera de `dev`; en `dev` se genera una al azar y las sesiones se pierden al reiniciar |
 | `PIPO_ADMIN_USER` / `PIPO_ADMIN_PASSWORD` | Primer usuario `ADMIN` (8 a 72 caracteres), se crea solo si no hay usuarios. En `dev`, si no se define la contraseña, se genera una y se muestra una vez en el log (`Usuario inicial creado`) |
+| `PIPO_ADMIN_EMAIL` | Mail del primer `ADMIN` (opcional), para que pueda recuperar la contraseña |
+| `PIPO_APP_URL` | Dirección del front que llevan los links de los mails (por defecto `http://localhost:3000`) |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `PIPO_MAIL_FROM` | Servidor SMTP y remitente de los mails (ver `.env.example`) |
 | `PIPO_CORS_ORIGINS` | Orígenes permitidos por CORS |
 
 En `prod` la cookie es `Secure` (solo viaja por HTTPS). En el perfil `test` la seguridad está abierta para no romper los tests existentes; quien escriba tests de seguridad debe quitar esa cadena (`SecurityConfig.filtrosAbiertos`).

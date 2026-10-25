@@ -70,4 +70,60 @@ class MigracionUsuariosTests {
 		}
 	}
 
+	@Test
+	void v3ConservaLosUsuariosYAgregaMailYEstadoSinVerificar() throws Exception {
+		String url = "jdbc:sqlite:" + Files.createFile(carpeta.resolve("v3.db")).toAbsolutePath();
+		flyway(url, "2").migrate();
+		try (Connection conexion = DriverManager.getConnection(url); Statement sentencia = conexion.createStatement()) {
+			sentencia.execute("insert into usuario (username, password_hash, rol, estado) values ('admin', 'h1', 'ADMIN', 'ACTIVO')");
+			sentencia.execute("insert into usuario (username, password_hash, rol, estado) values ('pendiente', 'h2', 'USUARIO', 'PENDIENTE')");
+		}
+
+		flyway(url, "3").migrate();
+
+		Map<String, String> usuarios = new LinkedHashMap<>();
+		try (Connection conexion = DriverManager.getConnection(url);
+				Statement sentencia = conexion.createStatement();
+				ResultSet filas = sentencia.executeQuery("select username, rol, estado, email from usuario order by id")) {
+			while (filas.next()) {
+				usuarios.put(filas.getString("username"),
+						filas.getString("rol") + "/" + filas.getString("estado") + "/" + filas.getString("email"));
+			}
+		}
+		assertThat(usuarios).containsExactly(
+				Map.entry("admin", "ADMIN/ACTIVO/null"),
+				Map.entry("pendiente", "USUARIO/PENDIENTE/null"));
+	}
+
+	@Test
+	void v3AdmiteVariosUsuariosSinMailPeroNoDosConElMismo() throws Exception {
+		String url = "jdbc:sqlite:" + Files.createFile(carpeta.resolve("mails.db")).toAbsolutePath();
+		flyway(url, "3").migrate();
+
+		try (Connection conexion = DriverManager.getConnection(url); Statement sentencia = conexion.createStatement()) {
+			sentencia.execute("insert into usuario (username, password_hash, rol, estado) values ('a', 'h', 'ADMIN', 'ACTIVO')");
+			sentencia.execute("insert into usuario (username, password_hash, rol, estado) values ('b', 'h', 'USUARIO', 'ACTIVO')");
+			sentencia.execute("insert into usuario (username, email, password_hash, rol, estado) values ('c', 'x@y.com', 'h', 'USUARIO', 'SIN_VERIFICAR')");
+			org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class, () -> sentencia.execute(
+					"insert into usuario (username, email, password_hash, rol, estado) values ('d', 'x@y.com', 'h', 'USUARIO', 'ACTIVO')"));
+			org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class, () -> sentencia.execute(
+					"insert into usuario (username, password_hash, rol, estado) values ('e', 'h', 'USUARIO', 'BLOQUEADO')"));
+		}
+	}
+
+	@Test
+	void v3CreaLaTablaDeLinksYNoAdmiteDosConElMismoHash() throws Exception {
+		String url = "jdbc:sqlite:" + Files.createFile(carpeta.resolve("tokens.db")).toAbsolutePath();
+		flyway(url, "3").migrate();
+
+		try (Connection conexion = DriverManager.getConnection(url); Statement sentencia = conexion.createStatement()) {
+			sentencia.execute("insert into usuario (username, password_hash, rol, estado) values ('a', 'h', 'ADMIN', 'ACTIVO')");
+			sentencia.execute("insert into token_usuario (usuario_id, tipo, hash, vence_en) values (1, 'VERIFICACION', 'abc', 1000)");
+			org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class, () -> sentencia.execute(
+					"insert into token_usuario (usuario_id, tipo, hash, vence_en) values (1, 'RECUPERACION', 'abc', 1000)"));
+			org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class, () -> sentencia.execute(
+					"insert into token_usuario (usuario_id, tipo, hash, vence_en) values (1, 'OTRO', 'def', 1000)"));
+		}
+	}
+
 }

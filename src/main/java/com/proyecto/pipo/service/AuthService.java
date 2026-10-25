@@ -17,6 +17,7 @@ import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
 import com.proyecto.pipo.exception.CuentaPendienteException;
 import com.proyecto.pipo.exception.DemasiadosIntentosException;
+import com.proyecto.pipo.exception.MailSinVerificarException;
 import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Usuario;
 import com.proyecto.pipo.repository.UsuarioRepository;
@@ -77,7 +78,10 @@ public class AuthService {
 
 		limpiarFallos(username);
 		Usuario encontrado = usuario.get();
-		// Recién acá, con la contraseña ya comprobada, se avisa que falta la aprobación.
+		// Recién acá, con la contraseña ya comprobada, se avisa qué le falta a la cuenta.
+		if (encontrado.getEstado() == EstadoUsuario.SIN_VERIFICAR) {
+			throw new MailSinVerificarException();
+		}
 		if (encontrado.getEstado() != EstadoUsuario.ACTIVO) {
 			log.info("Login de una cuenta pendiente id={}", encontrado.getId());
 			throw new CuentaPendienteException();

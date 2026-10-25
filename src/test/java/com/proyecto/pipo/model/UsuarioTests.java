@@ -20,8 +20,8 @@ class UsuarioTests {
 	}
 
 	@Test
-	void unaCuentaNuevaEsPendienteHastaQueSeAcepta() {
-		assertThat(EstadoUsuario.values()).containsExactly(EstadoUsuario.PENDIENTE, EstadoUsuario.ACTIVO);
+	void unaCuentaNuevaNecesitaConfirmarElMailYDespuesQueSeAcepte() {
+		assertThat(EstadoUsuario.values()).containsExactly(EstadoUsuario.SIN_VERIFICAR, EstadoUsuario.PENDIENTE, EstadoUsuario.ACTIVO);
 	}
 
 }
