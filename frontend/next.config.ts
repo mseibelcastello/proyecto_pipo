@@ -9,8 +9,13 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];
   },
-  // Equipos de la red que pueden abrir el servidor de desarrollo (npm run dev).
-  allowedDevOrigins: ["192.168.1.99"],
+  // Sin el botón de Next que aparece en la esquina durante el desarrollo.
+  devIndicators: false,
+  // Sin el aviso "Insight" de la esquina: en desarrollo, Next valida cada pantalla y avisa si una
+  // navegación no sería instantánea. Con 'manual-warning' solo valida lo que lo pida con `instant`.
+  experimental: {
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   cacheComponents: true,
   partialPrefetching: true,
 };

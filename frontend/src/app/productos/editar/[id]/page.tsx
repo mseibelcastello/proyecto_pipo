@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import TarjetaCargando from "@/components/molecules/TarjetaCargando";
 import EditarProducto from "@/components/organisms/EditarProducto";
 import PlantillaPanel from "@/components/templates/PlantillaPanel";
 
@@ -15,7 +16,7 @@ async function Contenido({ params }: { params: Promise<{ id: string }> }) {
 export default function Pagina({ params }: { params: Promise<{ id: string }> }) {
   return (
     <PlantillaPanel>
-      <Suspense>
+      <Suspense fallback={<TarjetaCargando titulo="Editar producto" descripcion="Cargando producto" />}>
         <Contenido params={params} />
       </Suspense>
     </PlantillaPanel>

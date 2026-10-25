@@ -44,6 +44,14 @@ echo "Backend  -> http://localhost:8080"
 ./mvnw -q spring-boot:run > >(sed -u 's/^/[back]  /') 2>&1 &
 pids+=($!)
 
+# El backend tarda unos segundos en compilar y arrancar. Si el front arranca antes, las pantallas que
+# abre el navegador fallan con ECONNREFUSED. Cualquier respuesta (incluso 401) significa que ya escucha.
+echo "Esperando al backend..."
+for _ in $(seq 1 90); do
+	curl -s -o /dev/null http://localhost:8080/api/ping && break
+	sleep 1
+done
+
 echo "Frontend -> http://localhost:3000"
 (cd frontend && exec npm run dev) > >(sed -u 's/^/[front] /') 2>&1 &
 pids+=($!)

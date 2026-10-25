@@ -67,9 +67,9 @@ proyecto_pipo/
 │       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
 │       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
 │       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
-│       ├── hooks/                          # useProductos (lista de productos) y useStock (stock de hoy)
-│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas), resumen.ts (cifras del panel)
-│       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
+│       ├── hooks/                          # useStock (las cantidades de stock que se editan en pantalla)
+│       ├── lib/                            # formato.ts (precios y fechas), tipos.ts (etiquetas), resumen.ts (cifras del panel), permisos.ts (qué ve cada rol)
+│       ├── services/                       # api.ts (cambios, desde el navegador: /api/..., reenviado al backend) y servidor.ts (lecturas, desde el servidor de Next)
 │       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
 ├── dev.sh                                  # Levanta backend y front juntos
@@ -118,7 +118,7 @@ Archivo: `src/main/resources/application.properties`
 | Propiedad                 | Valor  | Descripción                  |
 |---------------------------|--------|------------------------------|
 | `spring.application.name` | `pipo` | Nombre de la aplicación      |
-| `pipo.cors.allowed-origins` | `http://localhost:3000,http://192.168.1.99:3000` | Origen(es) del front autorizados por CORS (Next.js), separados por coma |
+| `pipo.cors.allowed-origins` | `http://localhost:3000` | Origen(es) del front autorizados por CORS (Next.js), separados por coma |
 | `spring.datasource.url` | `jdbc:sqlite:data/database.db` | Archivo de la base (se crea solo en `data/`, relativo a donde se ejecuta la app) |
 | `spring.datasource.driver-class-name` | `org.sqlite.JDBC` | Driver de SQLite |
 | `spring.jpa.database-platform` | `SQLiteDialect` | Dialecto de Hibernate para SQLite |
@@ -174,7 +174,7 @@ cp .env.example .env     # completar PIPO_ADMIN_PASSWORD (8 a 72 caracteres) y P
 ./dev.sh
 ```
 
-Abrir `http://localhost:3000`: sin sesión redirige a `/login`; con sesión abre el panel de inicio (`/`), y la gestión de productos está en `/productos`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
+Abrir `http://localhost:3000`: sin sesión redirige a `/login`; con sesión abre el panel de inicio (`/`), y la gestión de productos está en `/productos`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`); en desarrollo, Next también la tiene que permitir con `allowedDevOrigins` en `frontend/next.config.ts` (no viene configurada).
 
 ### Todo junto (backend + front)
 
@@ -216,7 +216,14 @@ npm install      # solo la primera vez
 npm run dev      # http://localhost:3000
 npm run build    # build de producción
 npm run lint
+npm test         # tests (Vitest)
 ```
+
+**Cómo se cargan los datos:** las pantallas son componentes de servidor. El servidor de Next pide los datos al backend (`services/servidor.ts`, reenviando la cookie de sesión) y el HTML llega ya con ellos; mientras tanto se ve la tarjeta con una barra de carga (`Suspense`). Para cambiar algo (guardar un producto, el stock, cerrar sesión) los componentes de cliente usan `services/api.ts` desde el navegador. Si el backend no responde, `app/error.tsx` muestra el aviso con un botón para reintentar.
+
+**Roles:** el menú y las pantallas de `/productos` solo están para ADMIN y DUENIO (`lib/permisos.ts`); COCINA ve el inicio y el stock. Es solo orden del front: el backend todavía deja usar toda la API a cualquier usuario con sesión.
+
+**Tests del front:** `npm test` corre Vitest (`*.test.ts` junto a cada archivo): formato, resumen, permisos, las llamadas de `api.ts` con `fetch` simulado y el hook `useStock`.
 
 Levantar también el backend para que el front pueda consumir la API.
 
@@ -226,7 +233,7 @@ Levantar también el backend para que el front pueda consumir la API.
 |-----------|-------------------------|-----|
 | `API_URL` | `http://localhost:8080` | Dirección del backend vista desde el servidor de Next (proxy y componentes de servidor). Cambiarla si el backend corre en otra máquina. |
 
-**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (hoy: `192.168.1.99`).
+**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (no viene configurada ninguna).
 
 En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 

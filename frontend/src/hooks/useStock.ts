@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { copiarStockDeAyer, ErrorValidacion, getStock, guardarStock } from "@/services/api";
+import { useState } from "react";
+import { copiarStockDeAyer, ErrorValidacion, guardarStock } from "@/services/api";
 import type { StockItem } from "@/types/stock";
 
-export type EstadoStock = "cargando" | "listo" | "error";
 export type MensajeStock = { variante: "ok" | "error"; texto: string };
 
 const MAXIMO = 10000; // el mismo límite que valida el backend
@@ -13,25 +12,12 @@ function aCantidades(lista: StockItem[]): Record<number, number> {
   return Object.fromEntries(lista.map((item) => [item.productoId, item.cantidadInicial]));
 }
 
-// Guarda el stock de hoy y las cantidades que se están editando en pantalla.
-export function useStock() {
-  const [estado, setEstado] = useState<EstadoStock>("cargando");
-  const [items, setItems] = useState<StockItem[]>([]);
-  const [cantidades, setCantidades] = useState<Record<number, number>>({});
+// Las cantidades que se están editando en pantalla, a partir del stock de hoy que trajo el servidor.
+export function useStock(inicial: StockItem[]) {
+  const [items, setItems] = useState(inicial);
+  const [cantidades, setCantidades] = useState(() => aCantidades(inicial));
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState<MensajeStock | null>(null);
-  const [fecha, setFecha] = useState(""); // el día del stock, se completa al cargarlo
-
-  useEffect(() => {
-    getStock()
-      .then((lista) => {
-        setItems(lista);
-        setCantidades(aCantidades(lista));
-        setFecha(new Intl.DateTimeFormat("es-AR", { dateStyle: "full" }).format(new Date()));
-        setEstado("listo");
-      })
-      .catch(() => setEstado("error"));
-  }, []);
 
   function cambiar(productoId: number, cantidad: number) {
     const valida = Number.isFinite(cantidad) ? Math.min(Math.max(Math.trunc(cantidad), 0), MAXIMO) : 0;
@@ -71,5 +57,5 @@ export function useStock() {
     return ejecutar(copiarStockDeAyer, "Se copió el stock del último día cargado. Revisalo y guardalo si está bien.");
   }
 
-  return { estado, fecha, items, cantidades, ocupado, mensaje, cambiar, guardar, copiarAyer };
+  return { items, cantidades, ocupado, mensaje, cambiar, guardar, copiarAyer };
 }
