@@ -137,9 +137,12 @@ actualizar() {
   fi
 
   # Lo que corre hoy, para poder decir cómo volver.
-  local rev_ant tag_ant volver
-  rev_ant="$(commit_corriendo)"; tag_ant="${GUARDADA:-latest}"
-  volver="$tag_ant"; [ -n "$rev_ant" ] && volver="sha-${rev_ant:0:7}"
+  # Primero de lo que está corriendo; si la app estaba apagada, de la imagen que ya estaba descargada.
+  local rev_ant volver=""
+  rev_ant="$(commit_corriendo)"
+  [ -n "$rev_ant" ] || rev_ant="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG_B" 2>/dev/null || true)"
+  [ -n "$rev_ant" ] && volver="sha-${rev_ant:0:7}"
+  [ -z "$volver" ] && [ -n "$GUARDADA" ] && [ "$GUARDADA" != latest ] && volver="$GUARDADA"
 
   respaldo
 
@@ -168,9 +171,15 @@ actualizar() {
   estado
   echo "Listo: versión $TAG."
   echo
-  echo "Para volver a la versión anterior:                 sudo $0 update $volver"
-  echo "Si esta versión cambió la base (migración), además: sudo $0 restore <respaldo> $volver"
-  echo "   (los respaldos se ven con: sudo $0 restore)"
+  local nuevo; nuevo="$(commit_corriendo)"
+  if [ -n "$volver" ] && [ "$volver" != "sha-${nuevo:0:7}" ]; then
+    echo "Para volver a la versión anterior:                 sudo $0 update $volver"
+    echo "Si esta versión cambió la base (migración), además: sudo $0 restore <respaldo> $volver"
+    echo "   (los respaldos se ven con: sudo $0 restore)"
+  else
+    echo "No sé cuál era la versión anterior (la imagen que había no traía el commit). Para volver a una:"
+    echo "   sudo $0 update sha-<commit>       (los commits están en GitHub); con migración: sudo $0 restore <respaldo> sha-<commit>"
+  fi
 }
 
 # Vuelve la base a un respaldo y, si se indica una versión, también la app. Es lo que hace falta para volver atrás
