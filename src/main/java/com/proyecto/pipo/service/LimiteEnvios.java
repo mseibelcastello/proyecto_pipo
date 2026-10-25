@@ -8,7 +8,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-// Un mismo mail no recibe más de un envío por minuto: evita que alguien use la app para llenar de mails a
+// Un mismo mail no recibe más de un envío cada 30 segundos (pipo.mail.espera): evita que alguien use la app para llenar de mails a
 // otra persona. En memoria (se pierde al reiniciar) y acotado, para que probar miles de mails inventados no
 // llene la memoria.
 @Component
@@ -25,7 +25,7 @@ public class LimiteEnvios {
 		}
 	};
 
-	public LimiteEnvios(@Value("${pipo.mail.espera:60s}") Duration espera) {
+	public LimiteEnvios(@Value("${pipo.mail.espera:30s}") Duration espera) {
 		this.espera = espera;
 	}
 
