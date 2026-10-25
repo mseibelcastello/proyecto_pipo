@@ -22,7 +22,7 @@
   flex: 1;
   min-width: 0;
   height: 60px;
-  border: 1px solid #cdc8bd;
+  border: 1px solid var(--linea-fuerte);
   border-radius: 10px;
   background: var(--papel);
   color: var(--tinta);
@@ -36,7 +36,7 @@
 .numero:focus {
   outline: none;
   border-color: var(--tomate);
-  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+  box-shadow: var(--anillo-foco);
 }
 
 /* Los atajos se reparten todo el ancho, parejos. */

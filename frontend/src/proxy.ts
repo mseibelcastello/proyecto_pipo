@@ -24,7 +24,6 @@ export function proxy(request: NextRequest) {
   const csp = construirCsp(nonce, process.env.NODE_ENV === "development");
 
   const cabeceras = new Headers(request.headers);
-  cabeceras.set("x-nonce", nonce);
   cabeceras.set("Content-Security-Policy", csp);
 
   const respuesta = NextResponse.next({ request: { headers: cabeceras } });

@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
-import FranjaCuadros from "@/components/atoms/FranjaCuadros";
 import CampoTexto from "@/components/molecules/CampoTexto";
-import { ErrorValidacion, restablecerClave } from "@/services/api";
-import styles from "@/styles/organisms/CuadroLogin.module.css";
+import CuadroCuenta from "@/components/molecules/CuadroCuenta";
+import { erroresDe, restablecerClave } from "@/services/api";
+import styles from "@/styles/organisms/Cuenta.module.css";
 
 // El link del mail de recuperación: elegir la contraseña nueva. El link vale una sola vez.
 export default function CuadroRestablecer({ token }: { token: string }) {
@@ -29,80 +29,69 @@ export default function CuadroRestablecer({ token }: { token: string }) {
       await restablecerClave(token, password);
       setListo(true);
     } catch (e) {
-      setErrores(
-        e instanceof ErrorValidacion
-          ? e.errores
-          : { general: "No se pudo conectar con el servidor. ¿Está corriendo el backend?" },
-      );
+      setErrores(erroresDe(e));
     } finally {
       setEnviando(false);
     }
   }
 
   return (
-    <section className={styles.cuadro} aria-labelledby="titulo-restablecer">
-      <FranjaCuadros />
-      <div className={styles.contenido}>
-        <h2 id="titulo-restablecer" className={styles.titulo}>
-          Nueva contraseña
-        </h2>
+    <CuadroCuenta id="titulo-restablecer" titulo="Nueva contraseña">
+      {listo ? (
+        <>
+          <div className={styles.separado}>
+            <Aviso variante="ok">Listo, tu contraseña cambió. Ya podés entrar con la nueva.</Aviso>
+          </div>
+          <Boton href="/login" bloque>
+            Ir a iniciar sesión
+          </Boton>
+        </>
+      ) : (
+        <>
+          <p className={styles.texto}>Elegí una contraseña nueva (mínimo 8 caracteres).</p>
 
-        {listo ? (
-          <>
-            <div className={styles.separado}>
-              <Aviso variante="ok">Listo, tu contraseña cambió. Ya podés entrar con la nueva.</Aviso>
-            </div>
-            <Boton href="/login" bloque>
-              Ir a iniciar sesión
-            </Boton>
-          </>
-        ) : (
-          <>
-            <p className={styles.texto}>Elegí una contraseña nueva (mínimo 8 caracteres).</p>
-
-            <form onSubmit={enviar} noValidate>
-              <CampoTexto
-                id="restablecer-password"
-                etiqueta="Contraseña nueva"
-                tipo="password"
-                valor={password}
-                onCambio={setPassword}
-                autoComplete="new-password"
-                maxLength={72}
-                error={errores.password}
-              />
-              <CampoTexto
-                id="restablecer-repetida"
-                etiqueta="Repetí la contraseña"
-                tipo="password"
-                valor={repetida}
-                onCambio={setRepetida}
-                autoComplete="new-password"
-                maxLength={72}
-                error={errores.repetida}
-              />
-
-              {errores.general && (
-                <div className={styles.separado}>
-                  <Aviso variante="error">{errores.general}</Aviso>
-                </div>
-              )}
-
-              <Boton type="submit" bloque disabled={enviando}>
-                {enviando ? "Guardando..." : "Cambiar contraseña"}
-              </Boton>
-            </form>
+          <form onSubmit={enviar} noValidate>
+            <CampoTexto
+              id="restablecer-password"
+              etiqueta="Contraseña nueva"
+              tipo="password"
+              valor={password}
+              onCambio={setPassword}
+              autoComplete="new-password"
+              maxLength={72}
+              error={errores.password}
+            />
+            <CampoTexto
+              id="restablecer-repetida"
+              etiqueta="Repetí la contraseña"
+              tipo="password"
+              valor={repetida}
+              onCambio={setRepetida}
+              autoComplete="new-password"
+              maxLength={72}
+              error={errores.repetida}
+            />
 
             {errores.general && (
-              <div className={styles.alternativa}>
-                <Boton href="/recuperar" variante="secundario" bloque>
-                  Pedir un link nuevo
-                </Boton>
+              <div className={styles.separado}>
+                <Aviso variante="error">{errores.general}</Aviso>
               </div>
             )}
-          </>
-        )}
-      </div>
-    </section>
+
+            <Boton type="submit" bloque disabled={enviando}>
+              {enviando ? "Guardando..." : "Cambiar contraseña"}
+            </Boton>
+          </form>
+
+          {errores.general && (
+            <div className={styles.alternativa}>
+              <Boton href="/recuperar" variante="secundario" bloque>
+                Pedir un link nuevo
+              </Boton>
+            </div>
+          )}
+        </>
+      )}
+    </CuadroCuenta>
   );
 }

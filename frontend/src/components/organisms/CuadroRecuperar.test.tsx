@@ -27,6 +27,17 @@ describe("CuadroRecuperar", () => {
     expect(olvideElUsuario).not.toHaveBeenCalled();
   });
 
+  it("Enter en el campo del mail pide el link para cambiar la contraseña", async () => {
+    vi.mocked(olvideLaClave).mockResolvedValue();
+    render(<CuadroRecuperar />);
+
+    escribirMail("ana@ejemplo.com");
+    fireEvent.submit(screen.getByLabelText("Mail"));
+
+    await waitFor(() => expect(olvideLaClave).toHaveBeenCalledWith("ana@ejemplo.com"));
+    expect(olvideElUsuario).not.toHaveBeenCalled();
+  });
+
   it("'Recordarme mi usuario' pide el recordatorio", async () => {
     vi.mocked(olvideElUsuario).mockResolvedValue();
     render(<CuadroRecuperar />);

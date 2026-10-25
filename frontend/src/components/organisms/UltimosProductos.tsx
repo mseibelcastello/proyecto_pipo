@@ -1,8 +1,7 @@
 import Boton from "@/components/atoms/Boton";
 import TextoVacio from "@/components/atoms/TextoVacio";
-import ChipTipo from "@/components/molecules/ChipTipo";
+import ProductoResumen from "@/components/molecules/ProductoResumen";
 import Tarjeta from "@/components/molecules/Tarjeta";
-import { formatearPrecio } from "@/lib/formato";
 import styles from "@/styles/organisms/UltimosProductos.module.css";
 import type { Producto } from "@/types/producto";
 
@@ -27,9 +26,7 @@ export default function UltimosProductos({ productos }: Props) {
         <ul className={styles.lista}>
           {productos.map((producto) => (
             <li key={producto.id} className={styles.fila}>
-              <span className={styles.nombre}>{producto.nombre}</span>
-              <ChipTipo tipo={producto.tipo} />
-              <span className={styles.precio}>{formatearPrecio(producto.precio)}</span>
+              <ProductoResumen producto={producto} />
             </li>
           ))}
         </ul>

@@ -1,18 +1,5 @@
-.aviso,
-.confirmacion {
+.aviso {
   margin-bottom: 16px;
-}
-
-.confirmacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--tomate);
-  border-radius: var(--radio);
-  background: var(--tomate-claro);
-  font-weight: 600;
 }
 
 /* Cuánto queda en total de cada tipo. */

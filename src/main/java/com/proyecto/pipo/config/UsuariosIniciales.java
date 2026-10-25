@@ -26,6 +26,11 @@ import lombok.extern.slf4j.Slf4j;
 @Profile("!test")
 public class UsuariosIniciales {
 
+	// Mismos límites que RegistroRequest; 72 es el máximo que BCrypt usa de una contraseña.
+	private static final int LARGO_MINIMO = 8;
+	private static final int LARGO_MAXIMO = 72;
+	private static final int LARGO_GENERADA = 16;
+	// Sin caracteres que se confunden al leerlos (0/O, 1/l/I).
 	private static final String CARACTERES = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
 	@Bean
@@ -49,10 +54,10 @@ public class UsuariosIniciales {
 				contrasenia = generarContrasenia();
 				generada = true;
 			}
-			if (contrasenia.length() < 8 || contrasenia.length() > 72) {
+			if (contrasenia.length() < LARGO_MINIMO || contrasenia.length() > LARGO_MAXIMO) {
 				// Solo el largo, nunca la contraseña. Corta el arranque a propósito: mejor eso que un admin débil.
 				throw new IllegalStateException("La contraseña del admin (PIPO_ADMIN_PASSWORD en el archivo .env) tiene "
-						+ contrasenia.length() + " caracteres y debe tener entre 8 y 72. Cambiala y volvé a arrancar");
+						+ contrasenia.length() + " caracteres y debe tener entre " + LARGO_MINIMO + " y " + LARGO_MAXIMO + ". Cambiala y volvé a arrancar");
 			}
 
 			String nombre = AuthService.normalizar(username);
@@ -71,7 +76,7 @@ public class UsuariosIniciales {
 	private static String generarContrasenia() {
 		SecureRandom azar = new SecureRandom();
 		StringBuilder contrasenia = new StringBuilder();
-		for (int i = 0; i < 16; i++) {
+		for (int i = 0; i < LARGO_GENERADA; i++) {
 			contrasenia.append(CARACTERES.charAt(azar.nextInt(CARACTERES.length())));
 		}
 		return contrasenia.toString();

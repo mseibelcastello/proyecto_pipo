@@ -7,7 +7,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -18,7 +17,6 @@ import lombok.ToString;
 // El hash nunca debe aparecer en un log ni en un toString.
 @ToString(exclude = "passwordHash")
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
 public class Usuario {
 
@@ -45,9 +43,27 @@ public class Usuario {
 	@Column(nullable = false)
 	private EstadoUsuario estado;
 
+	// Viaja dentro del JWT: si no coincide con la de la base, el token ya no vale. Ver cerrarSesiones().
+	@Column(nullable = false)
+	private int versionSesion;
+
+	public Usuario(Long id, String username, String passwordHash, String email, Rol rol, EstadoUsuario estado) {
+		this.id = id;
+		this.username = username;
+		this.passwordHash = passwordHash;
+		this.email = email;
+		this.rol = rol;
+		this.estado = estado;
+	}
+
 	// Un usuario sin mail (el admin inicial si no se configura uno, o los de antes de pedirlo).
 	public Usuario(Long id, String username, String passwordHash, Rol rol, EstadoUsuario estado) {
 		this(id, username, passwordHash, null, rol, estado);
+	}
+
+	// Invalida todos los tokens emitidos hasta ahora.
+	public void cerrarSesiones() {
+		versionSesion++;
 	}
 
 }

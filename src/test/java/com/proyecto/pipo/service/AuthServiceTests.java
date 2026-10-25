@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -54,7 +55,8 @@ class AuthServiceTests {
 		encoder = spy(new BCryptPasswordEncoder(4));
 		jwtService = new JwtService("secreto-de-prueba-de-al-menos-32-caracteres", Duration.ofHours(1),
 				new MockEnvironment());
-		service = new AuthService(repository, encoder, jwtService);
+		service = new AuthService(repository, encoder, jwtService,
+				new LimitadorDeLogin(5, 20, false, Duration.ofMinutes(15), Clock.systemUTC()));
 	}
 
 	private Usuario usuario(String username, Rol rol) {
@@ -89,6 +91,26 @@ class AuthServiceTests {
 		assertThat(sesion.usuario()).isEqualTo(new UsuarioResponse("ana", Rol.ADMIN));
 		assertThat(jwtService.decoder().decode(sesion.token()).getSubject()).isEqualTo("ana");
 		assertThat(jwtService.decoder().decode(sesion.token()).getClaimAsString("rol")).isEqualTo("ADMIN");
+	}
+
+	@Test
+	void elTokenLlevaLaVersionDeSesionDelUsuario() {
+		Usuario ana = usuario("ana", Rol.USUARIO);
+		ana.cerrarSesiones();
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(ana));
+
+		AuthService.Sesion sesion = iniciar(datos("ana", CLAVE));
+
+		assertThat(JwtService.versionDe(jwtService.decoder().decode(sesion.token()))).isEqualTo(1);
+	}
+
+	@Test
+	void cerrarSesionesPideSubirLaVersionDeLaSesionVigente() {
+		when(repository.cerrarSesiones("ana", 3)).thenReturn(1);
+
+		service.cerrarSesiones("ana", 3);
+
+		verify(repository).cerrarSesiones("ana", 3);
 	}
 
 	@Test
@@ -257,8 +279,8 @@ class AuthServiceTests {
 	// --- Límite por dirección IP ---
 
 	private AuthService conLimites(int porUsuario, int porIp) {
-		return new AuthService(repository, encoder, jwtService, porUsuario, porIp, true, Duration.ofMinutes(15),
-				java.time.Clock.systemUTC());
+		return new AuthService(repository, encoder, jwtService,
+				new LimitadorDeLogin(porUsuario, porIp, true, Duration.ofMinutes(15), Clock.systemUTC()));
 	}
 
 	@Test
@@ -335,8 +357,8 @@ class AuthServiceTests {
 	@Test
 	void conElLimitePorIpApagadoLaDireccionNoCuentaNiBloquea() {
 		// Es como arranca la aplicación: sin una IP real confiable, las direcciones no se usan.
-		AuthService apagado = new AuthService(repository, encoder, jwtService, 50, 1, false, Duration.ofMinutes(15),
-				java.time.Clock.systemUTC());
+		AuthService apagado = new AuthService(repository, encoder, jwtService,
+				new LimitadorDeLogin(50, 1, false, Duration.ofMinutes(15), Clock.systemUTC()));
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
 		for (int i = 0; i < 5; i++) {
 			assertThatThrownBy(() -> apagado.login(datos("ana", "mal-1234"), IP))

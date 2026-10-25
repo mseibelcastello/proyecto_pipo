@@ -15,7 +15,7 @@
   max-width: calc(100vw - 2 * var(--margen-pagina));
   padding: 8px;
   border: 1px solid var(--linea);
-  border-radius: 14px;
+  border-radius: var(--radio-grande);
   background: var(--papel);
   box-shadow: 0 12px 32px rgb(33 28 25 / 18%);
 }

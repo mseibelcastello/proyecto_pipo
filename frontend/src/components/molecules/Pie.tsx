@@ -1,6 +1,6 @@
 import FranjaCuadros from "@/components/atoms/FranjaCuadros";
 import LogoPipo from "@/components/atoms/LogoPipo";
-import styles from "@/styles/organisms/Pie.module.css";
+import styles from "@/styles/molecules/Pie.module.css";
 
 // Parte de abajo de todas las pantallas: una tarjeta centrada, con la franja de cuadros en el borde superior.
 export default function Pie() {

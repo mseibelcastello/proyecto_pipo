@@ -1,0 +1,29 @@
+.texto {
+  margin: 0 0 24px;
+  color: var(--tinta-suave);
+}
+
+/* Botón secundario debajo del formulario: crear cuenta / volver al login. */
+.alternativa {
+  margin-top: 12px;
+}
+
+.pregunta {
+  margin: 20px 0 10px;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.separado {
+  margin-bottom: 16px;
+}
+
+.olvido {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+.olvido a {
+  color: var(--tomate-hondo);
+}

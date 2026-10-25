@@ -3,7 +3,7 @@
   border: 1px solid var(--linea);
   border-radius: var(--radio-tarjeta);
   background: var(--papel);
-  box-shadow: 0 2px 8px rgb(33 28 25 / 5%);
+  box-shadow: var(--sombra-subtarjeta);
 }
 
 .contenido {

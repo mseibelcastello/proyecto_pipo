@@ -77,9 +77,22 @@ class TokenUsuarioServiceTests {
 				System.currentTimeMillis() + 60_000);
 		when(repository.findByHashAndTipo(TokenUsuarioService.hash("abc"), TipoToken.RECUPERACION))
 				.thenReturn(Optional.of(token));
+		when(repository.borrarPorHash(token.getHash())).thenReturn(1);
 
 		assertThat(service.consumir("abc", TipoToken.RECUPERACION)).isSameAs(ana);
-		verify(repository).delete(token);
+		verify(repository).borrarPorHash(token.getHash());
+	}
+
+	@Test
+	void siOtroPedidoGastoElLinkPrimeroEsInvalido() {
+		TokenUsuario token = new TokenUsuario(5L, ana, TipoToken.RECUPERACION, TokenUsuarioService.hash("abc"),
+				System.currentTimeMillis() + 60_000);
+		when(repository.findByHashAndTipo(TokenUsuarioService.hash("abc"), TipoToken.RECUPERACION))
+				.thenReturn(Optional.of(token));
+		when(repository.borrarPorHash(token.getHash())).thenReturn(0);
+
+		assertThatThrownBy(() -> service.consumir("abc", TipoToken.RECUPERACION))
+				.isInstanceOf(TokenInvalidoException.class);
 	}
 
 	@Test
@@ -96,9 +109,11 @@ class TokenUsuarioServiceTests {
 				System.currentTimeMillis() - 1);
 		when(repository.findByHashAndTipo(TokenUsuarioService.hash("abc"), TipoToken.VERIFICACION))
 				.thenReturn(Optional.of(vencido));
+		when(repository.borrarPorHash(vencido.getHash())).thenReturn(1);
 
 		assertThatThrownBy(() -> service.consumir("abc", TipoToken.VERIFICACION))
 				.isInstanceOf(TokenInvalidoException.class);
+		verify(repository).borrarPorHash(vencido.getHash());
 	}
 
 }

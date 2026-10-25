@@ -22,5 +22,5 @@
 
 .boton:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+  box-shadow: var(--anillo-foco);
 }

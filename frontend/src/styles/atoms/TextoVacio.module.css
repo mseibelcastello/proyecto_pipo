@@ -1,7 +1,7 @@
 .vacio {
   margin: 8px 0 0;
   padding: 24px 16px;
-  border: 1px dashed #cdc8bd;
+  border: 1px dashed var(--linea-fuerte);
   border-radius: 8px;
   color: var(--tinta-suave);
   text-align: center;

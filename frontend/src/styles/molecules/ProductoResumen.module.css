@@ -1,0 +1,51 @@
+/* Celular: el nombre ocupa su propia línea, y debajo van el tipo y el precio. */
+.resumen {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.destacado {
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 12px;
+}
+
+.nombre {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.destacado .nombre {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.precio {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Desde celulares grandes: todo en una sola línea. */
+@media (min-width: 480px) {
+  .resumen,
+  .destacado {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .nombre {
+    grid-column: auto;
+  }
+
+  .precio {
+    min-width: 5.5rem;
+  }
+
+  .destacado .precio {
+    min-width: 0;
+  }
+}

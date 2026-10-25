@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Cabecera from "@/components/organisms/Cabecera";
-import Pie from "@/components/organisms/Pie";
+import Pie from "@/components/molecules/Pie";
 import styles from "@/styles/templates/PlantillaLogin.module.css";
 
 // Estructura de las pantallas sin sesión: una tarjeta grande con la cabecera (solo la marca),

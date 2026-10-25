@@ -1,6 +1,5 @@
-import ChipTipo from "@/components/molecules/ChipTipo";
-import { formatearPrecio } from "@/lib/formato";
-import styles from "@/styles/organisms/FilaProducto.module.css";
+import ProductoResumen from "@/components/molecules/ProductoResumen";
+import styles from "@/styles/molecules/FilaProducto.module.css";
 import type { Producto } from "@/types/producto";
 
 type Props = {
@@ -9,7 +8,7 @@ type Props = {
   onElegir: () => void;
 };
 
-// Un producto como recuadro tocable: nombre, tipo y precio. Al tocarlo se abre su panel (PanelDeProducto).
+// Un producto como recuadro tocable. Al tocarlo se abre su panel (PanelDeProducto).
 export default function FilaProducto({ producto, activa, onElegir }: Props) {
   return (
     <li className={styles.fila}>
@@ -19,9 +18,7 @@ export default function FilaProducto({ producto, activa, onElegir }: Props) {
         onClick={onElegir}
         aria-haspopup="dialog"
       >
-        <span className={styles.nombre}>{producto.nombre}</span>
-        <ChipTipo tipo={producto.tipo} />
-        <span className={styles.precio}>{formatearPrecio(producto.precio)}</span>
+        <ProductoResumen producto={producto} destacado />
         <span className={styles.flecha} aria-hidden="true">
           ›
         </span>

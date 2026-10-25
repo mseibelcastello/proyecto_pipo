@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.proyecto.pipo.dto.CambioRolRequest;
 import com.proyecto.pipo.dto.UsuarioAdminResponse;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
-import com.proyecto.pipo.service.UsuarioService;
+import com.proyecto.pipo.service.UsuarioAdminService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UsuarioController {
 
-	private final UsuarioService service;
+	private final UsuarioAdminService service;
 
 	@GetMapping
 	public List<UsuarioAdminResponse> listar() {

@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.proyecto.pipo.exception.TokenInvalidoException;
 import com.proyecto.pipo.mail.Correo;
+import com.proyecto.pipo.mail.NotificadorCuenta;
 import com.proyecto.pipo.mail.SegundoPlano;
 import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
@@ -51,8 +52,9 @@ class CuentaServiceTests {
 	@BeforeEach
 	void preparar() {
 		// Segundo plano en el momento (asincrono = false) para poder comprobar el resultado.
-		service = new CuentaService(repository, tokensRepository, tokens, encoder, correo,
-				new LimiteEnvios(Duration.ZERO), new SegundoPlano(false), "http://pipo.local");
+		service = new CuentaService(repository, tokensRepository, tokens, encoder,
+				new NotificadorCuenta(correo, "http://pipo.local"), new LimiteEnvios(Duration.ZERO),
+				new SegundoPlano(false, 100));
 	}
 
 	private static Usuario usuario(EstadoUsuario estado) {
@@ -127,8 +129,9 @@ class CuentaServiceTests {
 
 	@Test
 	void pedirDosVecesSeguidasSoloMandaUnMail() {
-		CuentaService conLimite = new CuentaService(repository, tokensRepository, tokens, encoder, correo,
-				new LimiteEnvios(Duration.ofMinutes(1)), new SegundoPlano(false), "http://pipo.local");
+		CuentaService conLimite = new CuentaService(repository, tokensRepository, tokens, encoder,
+				new NotificadorCuenta(correo, "http://pipo.local"), new LimiteEnvios(Duration.ofMinutes(1)),
+				new SegundoPlano(false, 100));
 		when(repository.findByEmail("ana@ejemplo.com")).thenReturn(Optional.of(usuario(EstadoUsuario.ACTIVO)));
 		when(tokens.crear(any(), any())).thenReturn("c");
 
@@ -172,6 +175,16 @@ class CuentaServiceTests {
 		assertThat(encoder.matches("clave-nueva-123", ana.getPasswordHash())).isTrue();
 		verify(repository).save(ana);
 		verify(tokensRepository).deleteByUsuarioId(1L);
+	}
+
+	@Test
+	void restablecerCierraLasSesionesAbiertas() {
+		Usuario ana = usuario(EstadoUsuario.ACTIVO);
+		when(tokens.consumir("codigo", TipoToken.RECUPERACION)).thenReturn(ana);
+
+		service.restablecerClave("codigo", "clave-nueva-123");
+
+		assertThat(ana.getVersionSesion()).isEqualTo(1);
 	}
 
 	@Test

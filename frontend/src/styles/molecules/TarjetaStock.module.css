@@ -126,7 +126,7 @@
 
 .sinCargar {
   border-style: dashed;
-  border-color: #cdc8bd;
+  border-color: var(--linea-fuerte);
   background: transparent;
 }
 
