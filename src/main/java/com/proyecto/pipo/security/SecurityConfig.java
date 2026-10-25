@@ -66,6 +66,10 @@ public class SecurityConfig {
 				// desde otros sitios) y la API solo acepta JSON, que un formulario ajeno no puede enviar.
 				.csrf(AbstractHttpConfigurer::disable)
 				.cors(Customizer.withDefaults())
+				// La API solo devuelve JSON: no necesita cargar nada. Con esta política, si algún día una respuesta
+				// se interpretara como página, el navegador no ejecutaría ni cargaría nada de ella.
+				.headers(cabeceras -> cabeceras.contentSecurityPolicy(
+						csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'")))
 				.sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(reglas -> reglas
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()

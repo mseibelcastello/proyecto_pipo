@@ -182,12 +182,19 @@ class AuthControllerTests {
 			assertThat(login("bloqueada", "incorrecta-123").getResponse().getStatus()).isEqualTo(401);
 		}
 
-		mockMvc.perform(post("/api/auth/login")
+		MvcResult bloqueo = mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"username\":\"bloqueada\",\"password\":\"" + CLAVE + "\"}"))
 				.andExpect(status().isTooManyRequests())
 				.andExpect(jsonPath("$.general").value(containsString("Demasiados intentos")))
-				.andExpect(cookie().doesNotExist(COOKIE));
+				.andExpect(jsonPath("$.general").value(containsString("15 minutos")))
+				// Retry-After: cuántos segundos esperar (casi los 15 minutos de la ventana).
+				.andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+				.andExpect(cookie().doesNotExist(COOKIE))
+				.andReturn();
+
+		long segundos = Long.parseLong(bloqueo.getResponse().getHeader(HttpHeaders.RETRY_AFTER));
+		assertThat(segundos).isBetween(14L * 60, 15L * 60 + 1);
 	}
 
 	@Test
@@ -332,6 +339,25 @@ class AuthControllerTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"username\":\"ana\",\"password\":\"" + CLAVE + "\"}"))
 				.andExpect(status().isOk());
+	}
+
+	// --- Cabeceras de seguridad de la API ---
+
+	@Test
+	void lasRespuestasDeLaApiLlevanUnaCspQueNoPermiteCargarNada() throws Exception {
+		mockMvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"username\":\"ana\",\"password\":\"" + CLAVE + "\"}"))
+				.andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
+				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(header().string("X-Frame-Options", "DENY"));
+	}
+
+	@Test
+	void tambienLasRespuestasDeErrorLlevanLaCsp() throws Exception {
+		mockMvc.perform(get("/api/productos"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"));
 	}
 
 	// --- Rutas protegidas ---

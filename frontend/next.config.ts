@@ -4,8 +4,7 @@ import type { NextConfig } from "next";
 const API_URL = process.env.API_URL ?? "http://localhost:8080";
 
 // Cabeceras de seguridad para todas las rutas (valen igual en desarrollo y en producción).
-// No incluye Content-Security-Policy: en desarrollo Next necesita eval y websockets, así que una
-// CSP estricta se define aparte para producción.
+// No incluye Content-Security-Policy: lleva un código distinto por pedido, así que la arma src/proxy.ts (ver lib/csp.ts).
 const cabecerasDeSeguridad = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -38,13 +37,8 @@ const nextConfig: NextConfig = {
   },
   // Sin el botón de Next que aparece en la esquina durante el desarrollo.
   devIndicators: false,
-  // Sin el aviso "Insight" de la esquina: en desarrollo, Next valida cada pantalla y avisa si una
-  // navegación no sería instantánea. Con 'manual-warning' solo valida lo que lo pida con `instant`.
-  experimental: {
-    instantInsights: { validationLevel: "manual-warning" },
-  },
-  cacheComponents: true,
-  partialPrefetching: true,
+
+  // Sin cacheComponents ni prerenderizado parcial: la CSP con nonce necesita que cada página se arme en cada pedido.
 };
 
 export default nextConfig;

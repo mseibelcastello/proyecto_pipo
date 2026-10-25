@@ -61,6 +61,13 @@ class AuthServiceTests {
 		return new Usuario(1L, username, codificador.encode(CLAVE), rol, EstadoUsuario.ACTIVO);
 	}
 
+	private static final String IP = "203.0.113.7";
+
+	// Entra siempre desde la misma dirección, salvo que el test diga otra.
+	private AuthService.Sesion iniciar(LoginRequest datos) {
+		return service.login(datos, IP);
+	}
+
 	private LoginRequest datos(String username, String password) {
 		LoginRequest datos = new LoginRequest();
 		datos.setUsername(username);
@@ -69,7 +76,7 @@ class AuthServiceTests {
 	}
 
 	private void falla(String username, String password) {
-		assertThatThrownBy(() -> service.login(datos(username, password)))
+		assertThatThrownBy(() -> iniciar(datos(username, password)))
 				.isInstanceOf(CredencialesInvalidasException.class);
 	}
 
@@ -77,7 +84,7 @@ class AuthServiceTests {
 	void conCredencialesCorrectasDevuelveElUsuarioYUnTokenValido() {
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
 
-		AuthService.Sesion sesion = service.login(datos("ana", CLAVE));
+		AuthService.Sesion sesion = iniciar(datos("ana", CLAVE));
 
 		assertThat(sesion.usuario()).isEqualTo(new UsuarioResponse("ana", Rol.ADMIN));
 		assertThat(jwtService.decoder().decode(sesion.token()).getSubject()).isEqualTo("ana");
@@ -88,7 +95,7 @@ class AuthServiceTests {
 	void ignoraMayusculasYEspaciosEnElUsuario() {
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.USUARIO)));
 
-		AuthService.Sesion sesion = service.login(datos("  ANA ", CLAVE));
+		AuthService.Sesion sesion = iniciar(datos("  ANA ", CLAVE));
 
 		assertThat(sesion.usuario().username()).isEqualTo("ana");
 	}
@@ -123,9 +130,9 @@ class AuthServiceTests {
 		when(repository.findByUsername("fantasma")).thenReturn(Optional.empty());
 
 		Throwable porClave = org.assertj.core.api.Assertions
-				.catchThrowable(() -> service.login(datos("ana", "otra-clave-123")));
+				.catchThrowable(() -> iniciar(datos("ana", "otra-clave-123")));
 		Throwable porUsuario = org.assertj.core.api.Assertions
-				.catchThrowable(() -> service.login(datos("fantasma", CLAVE)));
+				.catchThrowable(() -> iniciar(datos("fantasma", CLAVE)));
 
 		assertThat(porClave).hasMessage(porUsuario.getMessage());
 	}
@@ -138,7 +145,7 @@ class AuthServiceTests {
 			falla("ana", "otra-clave-123");
 		}
 
-		assertThatThrownBy(() -> service.login(datos("ana", CLAVE)))
+		assertThatThrownBy(() -> iniciar(datos("ana", CLAVE)))
 				.isInstanceOf(DemasiadosIntentosException.class);
 		// El sexto intento ni siquiera consulta la base.
 		verify(repository, times(5)).findByUsername("ana");
@@ -152,7 +159,7 @@ class AuthServiceTests {
 			falla("ana", "otra-clave-123");
 		}
 
-		assertThat(service.login(datos("ana", CLAVE)).usuario().username()).isEqualTo("ana");
+		assertThat(iniciar(datos("ana", CLAVE)).usuario().username()).isEqualTo("ana");
 	}
 
 	@Test
@@ -163,7 +170,7 @@ class AuthServiceTests {
 			falla("ana", "otra-clave-123");
 		}
 
-		assertThat(service.login(datos("beto", CLAVE)).usuario().username()).isEqualTo("beto");
+		assertThat(iniciar(datos("beto", CLAVE)).usuario().username()).isEqualTo("beto");
 	}
 
 	@Test
@@ -173,13 +180,13 @@ class AuthServiceTests {
 		for (int i = 0; i < 4; i++) {
 			falla("ana", "otra-clave-123");
 		}
-		service.login(datos("ana", CLAVE));
+		iniciar(datos("ana", CLAVE));
 		for (int i = 0; i < 4; i++) {
 			falla("ana", "otra-clave-123");
 		}
 
 		// Sin el reinicio ya serían 8 fallos y estaría bloqueado.
-		assertThat(service.login(datos("ana", CLAVE)).usuario().username()).isEqualTo("ana");
+		assertThat(iniciar(datos("ana", CLAVE)).usuario().username()).isEqualTo("ana");
 	}
 
 	@Test
@@ -191,7 +198,7 @@ class AuthServiceTests {
 			falla(variante, "otra-clave-123");
 		}
 
-		assertThatThrownBy(() -> service.login(datos("ANA", CLAVE))).isInstanceOf(DemasiadosIntentosException.class);
+		assertThatThrownBy(() -> iniciar(datos("ANA", CLAVE))).isInstanceOf(DemasiadosIntentosException.class);
 	}
 
 	@Test
@@ -206,7 +213,7 @@ class AuthServiceTests {
 		pendiente.setEstado(EstadoUsuario.PENDIENTE);
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(pendiente));
 
-		assertThatThrownBy(() -> service.login(datos("ana", CLAVE))).isInstanceOf(CuentaPendienteException.class);
+		assertThatThrownBy(() -> iniciar(datos("ana", CLAVE))).isInstanceOf(CuentaPendienteException.class);
 	}
 
 	@Test
@@ -215,7 +222,7 @@ class AuthServiceTests {
 		pendiente.setEstado(EstadoUsuario.PENDIENTE);
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(pendiente));
 
-		assertThatThrownBy(() -> service.login(datos("ana", "otra-clave-1")))
+		assertThatThrownBy(() -> iniciar(datos("ana", "otra-clave-1")))
 				.isInstanceOf(CredencialesInvalidasException.class);
 	}
 
@@ -243,8 +250,100 @@ class AuthServiceTests {
 		sinVerificar.setEstado(EstadoUsuario.SIN_VERIFICAR);
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(sinVerificar));
 
-		assertThatThrownBy(() -> service.login(datos("ana", CLAVE)))
+		assertThatThrownBy(() -> iniciar(datos("ana", CLAVE)))
 				.isInstanceOf(com.proyecto.pipo.exception.MailSinVerificarException.class);
+	}
+
+	// --- Límite por dirección IP ---
+
+	private AuthService conLimites(int porUsuario, int porIp) {
+		return new AuthService(repository, encoder, jwtService, porUsuario, porIp, true, Duration.ofMinutes(15),
+				java.time.Clock.systemUTC());
+	}
+
+	@Test
+	void unaMismaDireccionSeBloqueaAunqueCadaIntentoSeaContraUnUsuarioDistinto() {
+		AuthService limitado = conLimites(5, 3);
+		for (int i = 0; i < 3; i++) {
+			String usuario = "inventado" + i;
+			when(repository.findByUsername(usuario)).thenReturn(Optional.empty());
+			assertThatThrownBy(() -> limitado.login(datos(usuario, "x-clave-1"), IP))
+					.isInstanceOf(CredencialesInvalidasException.class);
+		}
+
+		// Cuarto intento, otro usuario más: ya no llega ni a mirar la contraseña.
+		assertThatThrownBy(() -> limitado.login(datos("otro", "x-clave-1"), IP))
+				.isInstanceOf(DemasiadosIntentosException.class);
+	}
+
+	@Test
+	void elBloqueoPorDireccionNoAfectaAOtraDireccion() {
+		AuthService limitado = conLimites(5, 2);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
+		for (int i = 0; i < 2; i++) {
+			assertThatThrownBy(() -> limitado.login(datos("ana", "mal-1234"), IP))
+					.isInstanceOf(CredencialesInvalidasException.class);
+		}
+
+		assertThat(limitado.login(datos("ana", CLAVE), "198.51.100.9").usuario().username()).isEqualTo("ana");
+	}
+
+	@Test
+	void unaDireccionBloqueadaNoPuedeEntrarNiConLaContraseniaCorrecta() {
+		AuthService limitado = conLimites(50, 2);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
+		for (int i = 0; i < 2; i++) {
+			assertThatThrownBy(() -> limitado.login(datos("ana", "mal-1234"), IP))
+					.isInstanceOf(CredencialesInvalidasException.class);
+		}
+
+		assertThatThrownBy(() -> limitado.login(datos("ana", CLAVE), IP))
+				.isInstanceOf(DemasiadosIntentosException.class);
+	}
+
+	@Test
+	void entrarBienNoBorraLosFallosDeLaDireccion() {
+		// Si entrar con una cuenta propia perdonara a la dirección, se podría "limpiar" el contador entre intentos.
+		AuthService limitado = conLimites(50, 3);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
+		for (int i = 0; i < 2; i++) {
+			assertThatThrownBy(() -> limitado.login(datos("ana", "mal-1234"), IP))
+					.isInstanceOf(CredencialesInvalidasException.class);
+		}
+		limitado.login(datos("ana", CLAVE), IP); // entra bien: tercer pedido de la dirección, pero solo 2 fallos
+		assertThatThrownBy(() -> limitado.login(datos("ana", "mal-1234"), IP))
+				.isInstanceOf(CredencialesInvalidasException.class); // tercer fallo: ahora sí llegó al límite
+
+		assertThatThrownBy(() -> limitado.login(datos("ana", CLAVE), IP))
+				.isInstanceOf(DemasiadosIntentosException.class);
+	}
+
+	@Test
+	void elBloqueoDiceCuantoHayQueEsperar() {
+		AuthService limitado = conLimites(1, 20);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
+		assertThatThrownBy(() -> limitado.login(datos("ana", "mal-1234"), IP))
+				.isInstanceOf(CredencialesInvalidasException.class);
+
+		assertThatThrownBy(() -> limitado.login(datos("ana", CLAVE), IP))
+				.isInstanceOfSatisfying(DemasiadosIntentosException.class, e -> {
+					assertThat(e.getSegundos()).isBetween(14L * 60, 15L * 60 + 1);
+					assertThat(e.getMessage()).contains("15 minutos");
+				});
+	}
+
+	@Test
+	void conElLimitePorIpApagadoLaDireccionNoCuentaNiBloquea() {
+		// Es como arranca la aplicación: sin una IP real confiable, las direcciones no se usan.
+		AuthService apagado = new AuthService(repository, encoder, jwtService, 50, 1, false, Duration.ofMinutes(15),
+				java.time.Clock.systemUTC());
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
+		for (int i = 0; i < 5; i++) {
+			assertThatThrownBy(() -> apagado.login(datos("ana", "mal-1234"), IP))
+					.isInstanceOf(CredencialesInvalidasException.class);
+		}
+
+		assertThat(apagado.login(datos("ana", CLAVE), IP).usuario().username()).isEqualTo("ana");
 	}
 
 }

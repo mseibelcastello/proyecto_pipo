@@ -19,7 +19,6 @@ type Props = {
 // Los colores avisan de un vistazo: verde bien, amarillo queda poco, rojo agotado, gris sin cargar.
 export default function TarjetaStock({ item, activa, onElegir }: Props) {
   const estado = estadoDe(item);
-  const proporcion = item.cantidadInicial === 0 ? 0 : (item.cantidadDisponible / item.cantidadInicial) * 100;
 
   return (
     <button
@@ -38,9 +37,13 @@ export default function TarjetaStock({ item, activa, onElegir }: Props) {
             <strong className={styles.numero}>{item.cantidadDisponible}</strong>
             <span className={styles.de}>quedan de {item.cantidadInicial}</span>
           </span>
-          <span className={styles.barra} aria-hidden="true">
-            <span className={styles.relleno} style={{ width: `${proporcion}%` }} />
-          </span>
+          {/* <progress> y no un estilo en línea con el ancho: la CSP no deja estilos en línea. Además lo anuncian los lectores de pantalla. */}
+          <progress
+            className={styles.barra}
+            value={item.cantidadDisponible}
+            max={item.cantidadInicial}
+            aria-label={`Quedan ${item.cantidadDisponible} de ${item.cantidadInicial} ${item.nombre}`}
+          />
         </>
       )}
 

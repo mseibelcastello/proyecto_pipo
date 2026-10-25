@@ -28,6 +28,7 @@ import com.proyecto.pipo.service.AuthService;
 import com.proyecto.pipo.service.CuentaService;
 import com.proyecto.pipo.service.UsuarioService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -49,8 +50,10 @@ public class AuthController {
 	private boolean cookieSegura;
 
 	@PostMapping("/login")
-	public ResponseEntity<UsuarioResponse> login(@Valid @RequestBody LoginRequest datos) {
-		AuthService.Sesion sesion = authService.login(datos);
+	public ResponseEntity<UsuarioResponse> login(@Valid @RequestBody LoginRequest datos, HttpServletRequest request) {
+		// getRemoteAddr(): con el front adelante, Tomcat ya puso acá la dirección real de quien llama (ver
+		// server.forward-headers-strategy en application.properties), no la del front.
+		AuthService.Sesion sesion = authService.login(datos, request.getRemoteAddr());
 		return ResponseEntity.ok()
 				.header(HttpHeaders.SET_COOKIE, cookie(sesion.token(), jwtService.duracion()).toString())
 				.body(sesion.usuario());
