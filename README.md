@@ -73,7 +73,10 @@ proyecto_pipo/
 │       ├── services/                       # api.ts (cambios, desde el navegador: /api/..., reenviado al backend) y servidor.ts (lecturas, desde el servidor de Next)
 │       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
-├── dev.sh                                  # Levanta backend y front juntos
+├── dev.sh                                  # Levanta backend y front juntos (desarrollo)
+├── prod.sh                                 # Producción: start, stop, restart, status, update y backup (ver "Producción")
+├── Dockerfile, docker-compose.yml          # Imagen del backend y stack de producción (backend + front); el front tiene su propio frontend/Dockerfile
+├── .github/workflows/ci.yml                # CI: tests en cada PR; en main arma las imágenes y las sube a ghcr.io
 ├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
 ├── pom.xml                                 # Configuración de Maven y dependencias
 └── src/
@@ -239,9 +242,37 @@ Levantar también el backend para que el front pueda consumir la API.
 |-----------|-------------------------|-----|
 | `API_URL` | `http://localhost:8080` | Dirección del backend vista desde el servidor de Next (proxy y componentes de servidor). Cambiarla si el backend corre en otra máquina. |
 
-**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (no viene configurada ninguna).
+**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: `frontend/next.config.ts` permite la IP de la LAN (`192.168.1.99`) y los hostnames que se listen en la variable `PIPO_DEV_ORIGINS` del `.env` (separados por coma, por ejemplo el de Tailscale Funnel).
 
 En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
+
+## Producción
+
+Producción corre en Docker con las imágenes que arma el CI, y se publica con Tailscale Funnel. Todo se maneja con `prod.sh`
+(equivalente de `dev.sh`), que se corre con `sudo` desde el checkout de producción, el que tiene el `.env.prod`:
+
+```bash
+sudo ./prod.sh start          # prende la app (puerto 3100, solo local) y publica la URL
+sudo ./prod.sh stop           # corta la URL y apaga la app; la base se conserva
+sudo ./prod.sh restart
+sudo ./prod.sh status         # contenedores, Funnel, respuesta de la URL y último respaldo
+sudo ./prod.sh update         # respaldo + imágenes nuevas + reinicio; si no arrancan, vuelve a la versión anterior
+sudo ./prod.sh update sha-<commit>   # una versión puntual (también para volver atrás)
+sudo ./prod.sh backup         # respaldo de la base ahora (guarda los últimos 10 en ~/respaldos-pipo)
+```
+
+**Flujo:** se trabaja en una rama (`santiago`) y se abre un PR a `main`; el CI corre los tests (backend y front). Al mergear, el CI
+arma las imágenes `proyecto_pipo-backend` y `proyecto_pipo-frontend` con las etiquetas `latest` y `sha-<commit>` y las sube a
+`ghcr.io`. En la PC de producción: `sudo ./prod.sh update`.
+
+- **Imágenes:** el `Dockerfile` (backend) y `frontend/Dockerfile` compilan dentro del build; la imagen final solo trae el JRE o Node y corre sin root.
+  Para compilar en la propia PC en vez de bajar las imágenes: `docker compose up -d --build`.
+- **`.env.prod`:** secretos de producción (no se versiona; ver `.env.example`): `PIPO_ADMIN_*`, `PIPO_JWT_SECRET`, `PIPO_APP_URL`
+  (la URL pública, que `prod.sh` usa para comprobar el estado), `PIPO_CORS_ORIGINS` y `SPRING_MAIL_*`. Opcionales: `PIPO_FRONT_PORT` (3100) y `PIPO_TAG` (para fijar una versión).
+- **Datos:** la base SQLite y los logs viven en volúmenes de Docker (`pipo-data`, `pipo-logs`). **Nunca** usar `docker compose down -v`: borra la base.
+- **ghcr.io:** el repo es privado, así que la PC necesita `sudo docker login ghcr.io` con un token con permiso `read:packages` (vence: renovarlo).
+- **Front:** Next fija el destino de `/api` (`API_URL`) al compilar, por eso es un argumento de build en `frontend/Dockerfile` y `docker-compose.yml`.
+- El backend en `prod` exige HTTPS (cookie `Secure`) y no carga datos de ejemplo.
 
 ## Autenticación
 
