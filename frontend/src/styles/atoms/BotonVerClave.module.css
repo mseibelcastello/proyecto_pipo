@@ -1,0 +1,26 @@
+/* Ojito dentro del campo de contraseña, pegado al borde derecho. El área táctil es de 44px. */
+.boton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+
+.boton:hover {
+  color: var(--tinta);
+}
+
+.boton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+}

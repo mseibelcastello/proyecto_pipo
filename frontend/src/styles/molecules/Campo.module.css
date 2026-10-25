@@ -5,3 +5,12 @@
   gap: 6px;
   margin-bottom: 16px;
 }
+
+/* Campo de contraseña: el ojito va encima del borde derecho de la entrada. */
+.conOjo {
+  position: relative;
+}
+
+.conOjo input {
+  padding-right: 48px;
+}

@@ -58,7 +58,7 @@ proyecto_pipo/
 │       ├── app/                            # Páginas (rutas): / (panel), /productos (opciones), /productos/lista, /productos/nuevo, /productos/editar y /productos/eliminar (con su /[id]), /stock y /login
 │       ├── components/
 │       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
-│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros
+│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña)
 │       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
 │       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto, Opcion, Contador, FilaStock
 │       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion, BotonSesion,
