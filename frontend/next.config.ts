@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 const API_URL = process.env.API_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  // Orígenes (aparte de localhost) desde los que se abre el front en desarrollo: la LAN y los que
+  // se definan en PIPO_DEV_ORIGINS (hostnames separados por coma, por ejemplo el de Tailscale Funnel).
+  allowedDevOrigins: ["192.168.1.99", ...(process.env.PIPO_DEV_ORIGINS?.split(",") ?? [])],
   // El navegador pide /api/... al propio Next, y Next lo reenvía al backend.
   // Así el front funciona desde cualquier equipo sin tocar CORS ni URLs.
   async rewrites() {
