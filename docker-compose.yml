@@ -1,7 +1,10 @@
 # Producción: backend + frontend. Los secretos van en .env.prod (no se versiona; ver .env.example).
-# Levantar: docker compose up -d --build
+# Con las imágenes que arma el CI:  docker compose pull && docker compose up -d
+# Compilando acá mismo:             docker compose up -d --build
+# PIPO_TAG elige la versión (latest o sha-<commit>), por ejemplo para volver atrás.
 services:
   backend:
+    image: ghcr.io/mseibelcastello/proyecto_pipo-backend:${PIPO_TAG:-latest}
     build: .
     env_file: .env.prod
     environment:
@@ -14,6 +17,7 @@ services:
     # Sin "ports": solo el frontend lo alcanza, por la red interna.
 
   frontend:
+    image: ghcr.io/mseibelcastello/proyecto_pipo-frontend:${PIPO_TAG:-latest}
     build:
       context: ./frontend
       args:
