@@ -1,0 +1,125 @@
+.fila {
+  list-style: none;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--linea);
+}
+
+/* El recuadro tocable: nombre, tipo y precio. Celular: el nombre en su línea y debajo el tipo y el precio. */
+.cabecera {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 12px;
+  border: 0;
+  border-radius: var(--radio);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cabecera:hover {
+  background: var(--corteza-claro);
+}
+
+.cabecera:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+}
+
+.nombre {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.precio {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La flecha apunta a la derecha y, con la fila abierta, hacia abajo. */
+.flecha {
+  display: none;
+  color: var(--tomate);
+  font-size: 1.75rem;
+  line-height: 1;
+  transition: transform 150ms ease;
+}
+
+.abierta .flecha {
+  transform: rotate(90deg);
+}
+
+/* La fila desplegada se distingue del resto. */
+.abierta {
+  margin: 8px 0;
+  border: 1px solid var(--tomate);
+  border-radius: var(--radio);
+  background: var(--papel);
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 10%);
+}
+
+.abierta + .fila {
+  border-top: none;
+}
+
+.abierta .cabecera:hover {
+  background: transparent;
+}
+
+.detalle {
+  padding: 4px 16px 16px;
+  border-top: 1px solid var(--linea);
+}
+
+.detalle > form {
+  padding-top: 16px;
+}
+
+.eliminar {
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--linea);
+}
+
+.confirmacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-weight: 600;
+}
+
+.error {
+  margin-top: 12px;
+}
+
+@media (min-width: 480px) {
+  .cabecera {
+    grid-template-columns: 1fr auto auto auto;
+  }
+
+  .nombre {
+    grid-column: auto;
+  }
+
+  .flecha {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flecha {
+    transition: none;
+  }
+}

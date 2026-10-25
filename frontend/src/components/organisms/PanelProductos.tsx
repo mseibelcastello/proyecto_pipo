@@ -8,28 +8,29 @@ import TextoVacio from "@/components/atoms/TextoVacio";
 import Tarjeta from "@/components/molecules/Tarjeta";
 import styles from "@/styles/organisms/PanelProductos.module.css";
 import type { Producto } from "@/types/producto";
-import type { StockItem } from "@/types/stock";
-import FilaProductoEditable from "./FilaProductoEditable";
+import FilaProducto from "./FilaProducto";
 import FormularioProducto from "./FormularioProducto";
 
-type Props = {
-  productos: Producto[];
-  stock: StockItem[]; // el stock de hoy, para mostrar cuánto queda de cada producto
-};
-
-// Todo lo de productos en una sola pantalla: la lista, y desde ahí agregar, editar y eliminar. Un aviso
-// cuenta lo último que se hizo, para saber que salió bien.
-export default function PanelProductos({ productos, stock }: Props) {
+// Todo lo de productos en una sola pantalla: la lista de recuadros, que se despliegan para ver el detalle y editar o
+// eliminar, y el botón para agregar. Un aviso cuenta lo último que se hizo, para saber que salió bien.
+export default function PanelProductos({ productos }: { productos: Producto[] }) {
   const router = useRouter();
   const [agregando, setAgregando] = useState(false);
+  // Un solo producto desplegado a la vez: al abrir otro, se cierra el anterior.
+  const [abierto, setAbierto] = useState<number | null>(null);
   const [aviso, setAviso] = useState("");
-  const stockPorProducto = new Map(stock.map((item) => [item.productoId, item]));
+
+  function alternarAgregar() {
+    setAgregando(!agregando);
+    setAbierto(null);
+  }
 
   return (
     <Tarjeta
       titulo="Productos"
+      subtitulo={productos.length > 0 ? "Tocá un producto para ver su detalle, editarlo o eliminarlo." : undefined}
       acciones={
-        <Boton chico onClick={() => setAgregando(!agregando)} aria-expanded={agregando}>
+        <Boton chico onClick={alternarAgregar} aria-expanded={agregando}>
           {agregando ? "Cerrar" : "Agregar producto"}
         </Boton>
       }
@@ -57,21 +58,19 @@ export default function PanelProductos({ productos, stock }: Props) {
       ) : (
         <ul className={styles.lista}>
           {productos.map((producto) => (
-            <FilaProductoEditable
+            <FilaProducto
               key={producto.id}
               producto={producto}
-              stock={stockPorProducto.get(producto.id)}
+              abierto={abierto === producto.id}
+              onAlternar={() => {
+                setAbierto(abierto === producto.id ? null : producto.id);
+                setAviso("");
+              }}
               onAviso={setAviso}
             />
           ))}
         </ul>
       )}
-
-      <div className={styles.pie}>
-        <Boton href="/stock" variante="secundario">
-          Cargar el stock de hoy
-        </Boton>
-      </div>
     </Tarjeta>
   );
 }
