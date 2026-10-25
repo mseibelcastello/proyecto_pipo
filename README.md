@@ -144,36 +144,62 @@ Las variables se definen en el `.env` (no se versiona; el modelo es `.env.exampl
 
 ```
 proyecto_pipo/
-├── src/main/java/com/proyecto/pipo/       # Backend (MVC: modelo, servicios, controladores)
-│   ├── controller/    Ping, Auth, Producto, Stock y Usuario (/api/**) y ManejadorErrores (errores -> JSON)
-│   ├── service/       Auth, Cuenta, Usuario, Producto, Stock, TokenUsuario, LimiteEnvios, VentanaDeFallos
-│   ├── repository/    Producto, StockDiario, Usuario, TokenUsuario (Spring Data JPA)
-│   ├── model/         Producto, StockDiario, Usuario, TokenUsuario y los enums TipoProducto, Rol, EstadoUsuario, TipoToken
-│   ├── dto/           Lo que entra y sale de la API (validaciones en los *Request)
-│   ├── exception/     Excepciones de negocio (cada una se traduce a un estado HTTP en ManejadorErrores)
-│   ├── security/      SecurityConfig (cadena de filtros, cookie, roles) y JwtService
-│   ├── mail/          Correo (SMTP, al log en dev, o sin configurar) y SegundoPlano
-│   └── config/        CorsConfig, DatosIniciales (productos de ejemplo en dev), UsuariosIniciales (primer admin)
-├── src/main/resources/
-│   ├── application.properties, application-dev.properties, application-prod.properties
-│   └── db/migration/  V1 (esquema inicial), V2 (usuarios con estado y dos roles), V3 (mail y links de usuario)
-├── src/test/          Tests del backend (espejo de main) y config/application.properties del perfil test
-├── frontend/          Front en Next.js (ver abajo)
-│   ├── src/app/       Páginas: / (panel), /productos, /stock, /usuarios, /login, /registro, /recuperar, /verificar, /restablecer
-│   ├── src/components/  Atomic Design: atoms, molecules, organisms, templates
-│   ├── src/styles/    globals.css + un .module.css por componente (mismas carpetas que components/)
-│   ├── src/hooks/     useStock
-│   ├── src/lib/       formato, tipos, resumen, permisos, navegacion, stock, csp
-│   ├── src/services/  api.ts (cambios, desde el navegador) y servidor.ts (lecturas, desde el servidor de Next)
-│   ├── src/types/     Tipos de TypeScript (producto, stock, usuario)
-│   ├── src/proxy.ts   Sesión (redirige al login) y Content-Security-Policy
-│   └── next.config.ts Rewrites a la API, redirects, cabeceras de seguridad
-├── Dockerfile, frontend/Dockerfile, docker-compose.yml, .dockerignore   # Imágenes y arranque conjunto
-├── .github/workflows/ci.yml                # Tests e imágenes en GitHub Actions
-├── dev.sh                                  # Levanta backend y front juntos
-├── .env.example                            # Modelo del .env
-├── mvnw, mvnw.cmd, .mvn/                   # Maven Wrapper
-└── pom.xml
+├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
+│   └── src/
+│       ├── app/                            # Páginas (rutas): / (panel), /productos (la lista de productos; cada uno abre un panel lateral para editarlo o eliminarlo), /stock, /usuarios (solo ADMIN), /login, /registro, /recuperar, /verificar y /restablecer
+│       ├── components/
+│       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
+│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña), Icono, EnlaceNavegacion
+│       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
+│       │   │                               #   ChipTipo, MenuHamburguesa, Opcion, Contador, FilaStock, PasosCuenta (los tres pasos para tener una cuenta), TarjetaStock, ControlCantidad
+│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion (celular) y EnlacesNavegacion (desde 768px), BotonSesion,
+│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, PanelProductos (la lista), FilaProducto (el recuadro tocable), PanelDeProducto y PanelDeStock (los paneles laterales, sobre PanelLateral), TableroStock,
+│       │   │                               #   StockDelDia, Dashboard, UltimosProductos
+│       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
+│       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
+│       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
+│       ├── hooks/                          # useStock (las cantidades de stock que se editan en pantalla)
+│       ├── lib/                            # formato.ts (precios y fechas), tipos.ts (etiquetas), resumen.ts (cifras del panel), permisos.ts (qué ve cada rol), navegacion.ts (opciones del menú)
+│       ├── services/                       # api.ts (cambios, desde el navegador: /api/..., reenviado al backend) y servidor.ts (lecturas, desde el servidor de Next)
+│       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
+├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
+├── dev.sh                                  # Levanta backend y front juntos (desarrollo)
+├── prod.sh                                 # Producción: start, stop, restart, status, update y backup (ver "Producción")
+├── Dockerfile, docker-compose.yml          # Imagen del backend y stack de producción (backend + front); el front tiene su propio frontend/Dockerfile
+├── .github/workflows/ci.yml                # CI: tests en cada PR; en main arma las imágenes y las sube a ghcr.io
+├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
+├── pom.xml                                 # Configuración de Maven y dependencias
+└── src/
+    ├── main/
+    │   ├── java/com/proyecto/pipo/
+    │   │   ├── PipoApplication.java        # Clase principal (@SpringBootApplication)
+    │   │   ├── controller/                 # C: endpoints REST (/api/**)
+    │   │   │   ├── PingController.java     # GET /api/ping -> {"status":"ok"}
+    │   │   │   ├── ProductoController.java # GET y POST /api/productos
+    │   │   │   ├── UsuarioController.java  # /api/usuarios (solo ADMIN): aceptar, cambiar rol, eliminar
+    │   │   │   └── ManejadorErrores.java   # Errores de validación -> JSON {campo: mensaje}
+    │   │   ├── service/
+    │   │   │   └── ProductoService.java    # Lógica de negocio de productos
+    │   │   ├── dto/
+    │   │   │   ├── ProductoRequest.java    # Entrada del alta, con validaciones
+    │   │   │   └── ProductoResponse.java   # Salida: qué campos expone la API
+    │   │   ├── repository/
+    │   │   │   └── ProductoRepository.java # Acceso a la base (Spring Data JPA)
+    │   │   ├── model/                      # M: entidades
+    │   │   │   ├── Producto.java           # id, nombre, precio, tipo (con Lombok)
+    │   │   │   └── TipoProducto.java       # PIZZA | EMPANADA
+    │   │   └── config/
+    │   │       ├── CorsConfig.java         # CORS para el front
+    │   │       └── DatosIniciales.java     # Carga 4 productos de ejemplo si la tabla está vacía
+    │   └── resources/
+    │       └── application.properties      # Configuración de la aplicación
+    └── test/
+        └── java/com/proyecto/pipo/
+            ├── PipoApplicationTests.java   # Test de carga del contexto
+            └── controller/
+                ├── PingControllerTests.java
+                ├── ProductoControllerTests.java
+                └── StockControllerTests.java
 ```
 
 **Arquitectura (MVC).** El *modelo* son las entidades JPA, los repositorios y los servicios (la lógica de negocio); el *controlador* es la API REST bajo `/api` que devuelve JSON; la *vista* es el front, una aplicación aparte que consume esa API. El navegador nunca habla con el backend directo: llama a `/api/...` en el propio Next, que lo reenvía al backend (`rewrites` en `next.config.ts`).
@@ -302,11 +328,39 @@ Todo `/api/usuarios` responde `403` a quien no es ADMIN.
 
 Una ventana móvil por usuario: por defecto 5 fallos en 15 minutos (`PIPO_LOGIN_MAX_FALLOS_USUARIO`, `PIPO_LOGIN_VENTANA`). Superado el límite, el login responde `429` con la cabecera `Retry-After` (segundos) y «Probá de nuevo en N minutos», **incluso con la contraseña correcta**. Entrar bien borra los fallos de ese usuario; un usuario inexistente también cuenta (así no se averigua cuáles existen). Los contadores viven en memoria: se reinician con el backend.
 
-Hay también un límite **por dirección IP** (`PIPO_LOGIN_LIMITE_POR_IP`, `PIPO_LOGIN_MAX_FALLOS_IP`, 20 por defecto) para frenar a quien prueba una contraseña contra muchas cuentas, pero **viene apagado**: detrás del front, el backend no conoce la IP real, porque Next reenvía `X-Forwarded-For` sin agregar la dirección del cliente y sin limpiar lo que el cliente mande (cualquiera podría inventarse una IP, y sin IP real todos los usuarios contarían como uno solo). Solo conviene activarlo con un proxy inverso delante del front que **agregue** la IP real a esa cabecera (Tailscale Funnel, Caddy, nginx); se comprueba mirando el log `Login fallido (ip=...)`: si muestra `127.0.0.1` o la dirección de un contenedor, el proxy no la está pasando. `PIPO_PROXIES_CONFIABLES` dice de qué direcciones se acepta la cabecera.
+**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: `frontend/next.config.ts` permite la IP de la LAN (`192.168.1.99`) y los hostnames que se listen en la variable `PIPO_DEV_ORIGINS` del `.env` (separados por coma, por ejemplo el de Tailscale Funnel).
 
 ### Content-Security-Policy y cabeceras
 
-El front sale con una CSP estricta y con las cabeceras HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy` (ver [Front](#front)). La API responde con su propia CSP, la más cerrada posible.
+## Producción
+
+Producción corre en Docker con las imágenes que arma el CI, y se publica con Tailscale Funnel. Todo se maneja con `prod.sh`
+(equivalente de `dev.sh`), que se corre con `sudo` desde el checkout de producción, el que tiene el `.env.prod`:
+
+```bash
+sudo ./prod.sh start          # prende la app (puerto 3100, solo local) y publica la URL
+sudo ./prod.sh stop           # corta la URL y apaga la app; la base se conserva
+sudo ./prod.sh restart
+sudo ./prod.sh status         # contenedores, Funnel, respuesta de la URL y último respaldo
+sudo ./prod.sh update         # respaldo + imágenes nuevas + reinicio; si no arrancan, vuelve a la versión anterior
+sudo ./prod.sh update sha-<commit>   # una versión puntual (también para volver atrás)
+sudo ./prod.sh backup         # respaldo de la base ahora (guarda los últimos 10 en ~/respaldos-pipo)
+```
+
+**Flujo:** se trabaja en una rama (`santiago`) y se abre un PR a `main`; el CI corre los tests (backend y front). Al mergear, el CI
+arma las imágenes `proyecto_pipo-backend` y `proyecto_pipo-frontend` con las etiquetas `latest` y `sha-<commit>` y las sube a
+`ghcr.io`. En la PC de producción: `sudo ./prod.sh update`.
+
+- **Imágenes:** el `Dockerfile` (backend) y `frontend/Dockerfile` compilan dentro del build; la imagen final solo trae el JRE o Node y corre sin root.
+  Para compilar en la propia PC en vez de bajar las imágenes: `docker compose up -d --build`.
+- **`.env.prod`:** secretos de producción (no se versiona; ver `.env.example`): `PIPO_ADMIN_*`, `PIPO_JWT_SECRET`, `PIPO_APP_URL`
+  (la URL pública, que `prod.sh` usa para comprobar el estado), `PIPO_CORS_ORIGINS` y `SPRING_MAIL_*`. Opcionales: `PIPO_FRONT_PORT` (3100) y `PIPO_TAG` (para fijar una versión).
+- **Datos:** la base SQLite y los logs viven en volúmenes de Docker (`pipo-data`, `pipo-logs`). **Nunca** usar `docker compose down -v`: borra la base.
+- **ghcr.io:** el repo es privado, así que la PC necesita `sudo docker login ghcr.io` con un token con permiso `read:packages` (vence: renovarlo).
+- **Front:** Next fija el destino de `/api` (`API_URL`) al compilar, por eso es un argumento de build en `frontend/Dockerfile` y `docker-compose.yml`.
+- El backend en `prod` exige HTTPS (cookie `Secure`) y no carga datos de ejemplo.
+
+## Autenticación
 
 En los tests, el perfil `test` deja la API abierta para no complicar los demás tests; los de seguridad usan el perfil `seguridad`, que activa la cadena de filtros real (`SecurityConfig`).
 
