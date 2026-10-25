@@ -12,6 +12,8 @@ public interface TokenUsuarioRepository extends JpaRepository<TokenUsuario, Long
 
 	Optional<TokenUsuario> findByHashAndTipo(String hash, TipoToken tipo);
 
+	List<TokenUsuario> findByTipo(TipoToken tipo);
+
 	List<TokenUsuario> findByTipoAndVenceEnBefore(TipoToken tipo, long ahora);
 
 	void deleteByUsuarioId(Long usuarioId);

@@ -1,7 +1,9 @@
 package com.proyecto.pipo.service;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -33,7 +35,7 @@ import com.proyecto.pipo.repository.UsuarioRepository;
 
 import lombok.extern.slf4j.Slf4j;
 
-// Registro de usuarios nuevos y administración: aceptar, cambiar el rol, eliminar.
+// Registro de usuarios nuevos y administración: listar, aceptar, cambiar el rol, eliminar.
 // El registro tiene dos pasos: la cuenta queda SIN_VERIFICAR hasta que la persona confirma su mail (ver
 // CuentaService) y recién entonces pasa a PENDIENTE, que es lo que ve el administrador.
 // Los logs llevan ids y no nombres de usuario ni mails (los escribe quien se registra).
@@ -153,16 +155,29 @@ public class UsuarioService {
 		return AuthService.normalizar(email);
 	}
 
-	// Las solicitudes pendientes primero; dentro de cada grupo, por nombre. Quien todavía no confirmó el mail
-	// no se muestra: para el administrador no existe hasta entonces.
+	// Todos los usuarios, en el orden en que el administrador los atiende: primero las solicitudes que esperan su
+	// aceptación (PENDIENTE), después los mails enviados que todavía no se confirmaron (SIN_VERIFICAR, con la fecha en
+	// que vence su link) y al final los que ya pueden entrar (ACTIVO). Dentro de cada grupo, por nombre.
 	@Transactional(readOnly = true)
 	public List<UsuarioAdminResponse> listar() {
+		Map<Long, Long> vencimientos = new HashMap<>();
+		tokensRepository.findByTipo(TipoToken.VERIFICACION)
+				.forEach(token -> vencimientos.put(token.getUsuario().getId(), token.getVenceEn()));
+
 		return repository.findAll().stream()
-				.filter(usuario -> usuario.getEstado() != EstadoUsuario.SIN_VERIFICAR)
-				.sorted(Comparator.comparing((Usuario u) -> u.getEstado() == EstadoUsuario.ACTIVO)
+				.sorted(Comparator.comparingInt((Usuario u) -> ordenDeAtencion(u.getEstado()))
 						.thenComparing(Usuario::getUsername))
-				.map(UsuarioAdminResponse::de)
+				.map(usuario -> UsuarioAdminResponse.de(usuario,
+						usuario.getEstado() == EstadoUsuario.SIN_VERIFICAR ? vencimientos.get(usuario.getId()) : null))
 				.toList();
+	}
+
+	private static int ordenDeAtencion(EstadoUsuario estado) {
+		return switch (estado) {
+			case PENDIENTE -> 0;
+			case SIN_VERIFICAR -> 1;
+			case ACTIVO -> 2;
+		};
 	}
 
 	@Transactional

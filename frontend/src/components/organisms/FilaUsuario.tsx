@@ -14,13 +14,16 @@ import type { Rol, UsuarioAdmin } from "@/types/usuario";
 type Props = {
   usuario: UsuarioAdmin;
   esYo: boolean; // el administrador que está mirando la pantalla: no puede cambiarse el rol ni eliminarse
+  vence?: { texto: string; vencido: boolean }; // solo si no confirmó el mail: cuándo vence su link
 };
 
 // Un usuario con lo que se le puede hacer. Si está pendiente: elegir el rol y aceptarlo o rechazarlo.
+// Si todavía no confirmó el mail: solo se ve cuándo vence su link, y se lo puede descartar.
 // Si ya está activo: cambiarle el rol o eliminarlo.
-export default function FilaUsuario({ usuario, esYo }: Props) {
+export default function FilaUsuario({ usuario, esYo, vence }: Props) {
   const router = useRouter();
   const pendiente = usuario.estado === "PENDIENTE";
+  const sinConfirmar = usuario.estado === "SIN_VERIFICAR";
   const [rol, setRol] = useState<Rol>(usuario.rol);
   const [confirmando, setConfirmando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -59,18 +62,21 @@ export default function FilaUsuario({ usuario, esYo }: Props) {
         <span className={styles.nombre}>{usuario.username}</span>
         {esYo && <Chip variante="corteza">Vos</Chip>}
         {usuario.email && <span className={styles.rol}>{usuario.email}</span>}
+        {vence && <Chip variante={vence.vencido ? "tomate" : "neutro"}>{vence.texto}</Chip>}
         {esYo && <span className={styles.rol}>{ROLES[usuario.rol].etiqueta}</span>}
       </div>
 
       {!esYo && (
         <div className={styles.acciones}>
-          <Selector
-            valor={rol}
-            opciones={OPCIONES_ROL}
-            onCambio={cambiarRol}
-            disabled={ocupado}
-            aria-label={`Rol de ${usuario.username}`}
-          />
+          {!sinConfirmar && (
+            <Selector
+              valor={rol}
+              opciones={OPCIONES_ROL}
+              onCambio={cambiarRol}
+              disabled={ocupado}
+              aria-label={`Rol de ${usuario.username}`}
+            />
+          )}
 
           {pendiente && (
             <Boton chico disabled={ocupado} onClick={() => ejecutar(() => aceptarUsuario(usuario.id, rol))}>
@@ -79,12 +85,17 @@ export default function FilaUsuario({ usuario, esYo }: Props) {
           )}
 
           {!confirmando ? (
-            <Boton variante={pendiente ? "secundario" : "peligro"} chico disabled={ocupado} onClick={() => setConfirmando(true)}>
-              {pendiente ? "Rechazar" : "Eliminar"}
+            <Boton
+              variante={pendiente || sinConfirmar ? "secundario" : "peligro"}
+              chico
+              disabled={ocupado}
+              onClick={() => setConfirmando(true)}
+            >
+              {sinConfirmar ? "Descartar" : pendiente ? "Rechazar" : "Eliminar"}
             </Boton>
           ) : (
             <span className={styles.confirmacion}>
-              <span>{pendiente ? "¿Rechazar?" : "¿Eliminar?"}</span>
+              <span>{sinConfirmar ? "¿Descartar?" : pendiente ? "¿Rechazar?" : "¿Eliminar?"}</span>
               <Boton variante="peligro" chico disabled={ocupado} onClick={() => ejecutar(() => eliminarUsuario(usuario.id))}>
                 Sí
               </Boton>

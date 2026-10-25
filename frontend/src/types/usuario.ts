@@ -1,6 +1,7 @@
 export type Rol = "ADMIN" | "USUARIO";
 
-// SIN_VERIFICAR (no confirmó el mail) no le llega nunca a la pantalla del administrador.
+// SIN_VERIFICAR: se registró pero todavía no tocó el link del mail. PENDIENTE: confirmó el mail y espera que un
+// administrador la acepte. ACTIVO: ya puede entrar.
 export type EstadoUsuario = "SIN_VERIFICAR" | "PENDIENTE" | "ACTIVO";
 
 // Quién está logueado.
@@ -16,4 +17,5 @@ export type UsuarioAdmin = {
   email: string | null; // los usuarios anteriores a pedir el mail no lo tienen
   rol: Rol;
   estado: EstadoUsuario;
+  venceEn: number | null; // solo si no confirmó el mail: cuándo vence su link (milisegundos desde 1970)
 };

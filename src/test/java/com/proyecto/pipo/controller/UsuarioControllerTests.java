@@ -218,11 +218,25 @@ class UsuarioControllerTests {
 	}
 
 	@Test
-	void confirmarElMailHaceQueLaSolicitudLleguePorFinAlAdministrador() throws Exception {
+	void elAdminVeLosMailsEnviadosQueNoSeConfirmaronConLaFechaEnQueVenceElLink() throws Exception {
+		registrar("nuevo", "nuevo@ejemplo.com");
+		long antes = System.currentTimeMillis();
+
+		MvcResult resultado = mockMvc.perform(get("/api/usuarios").cookie(sesionDe("ana")))
+				.andExpect(jsonPath("$[?(@.username=='nuevo')].estado").value("SIN_VERIFICAR"))
+				.andExpect(jsonPath("$[?(@.username=='nuevo')].email").value("nuevo@ejemplo.com"))
+				.andReturn();
+
+		// El link de confirmación dura 24 horas desde que se mandó el mail.
+		String cuerpo = resultado.getResponse().getContentAsString();
+		long vence = Long.parseLong(cuerpo.replaceAll(".*\"venceEn\":(\\d+).*", "$1"));
+		assertThat(vence - antes).isBetween(23 * 3_600_000L, 25 * 3_600_000L);
+	}
+
+	@Test
+	void confirmarElMailPasaLaSolicitudAEsperarLaAceptacionYYaNoTieneVencimiento() throws Exception {
 		registrar("nuevo", "nuevo@ejemplo.com");
 		Cookie ana = sesionDe("ana");
-		mockMvc.perform(get("/api/usuarios").cookie(ana))
-				.andExpect(jsonPath("$[?(@.username=='nuevo')]").isEmpty());
 
 		confirmarMail(correo.ultimo().token());
 
@@ -230,7 +244,29 @@ class UsuarioControllerTests {
 		mockMvc.perform(get("/api/usuarios").cookie(ana))
 				.andExpect(jsonPath("$[0].username").value("nuevo"))
 				.andExpect(jsonPath("$[0].estado").value("PENDIENTE"))
-				.andExpect(jsonPath("$[0].email").value("nuevo@ejemplo.com"));
+				.andExpect(jsonPath("$[0].email").value("nuevo@ejemplo.com"))
+				.andExpect(jsonPath("$[0].venceEn").value(org.hamcrest.Matchers.nullValue()));
+	}
+
+	@Test
+	void elAdminPuedeDescartarUnMailSinConfirmar() throws Exception {
+		registrar("nuevo", "nuevo@ejemplo.com");
+		Long id = id("nuevo");
+
+		mockMvc.perform(delete("/api/usuarios/" + id).cookie(sesionDe("ana"))).andExpect(status().isNoContent());
+
+		assertThat(repository.findByUsername("nuevo")).isEmpty();
+		assertThat(tokens.count()).isZero();
+	}
+
+	@Test
+	void noSePuedeAceptarAQuienTodaviaNoConfirmoElMail() throws Exception {
+		registrar("nuevo", "nuevo@ejemplo.com");
+
+		mockMvc.perform(post("/api/usuarios/" + id("nuevo") + "/aceptar").cookie(sesionDe("ana"))
+				.contentType(MediaType.APPLICATION_JSON).content(rol("USUARIO")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.general").value("Esa persona todavía no confirmó su mail"));
 	}
 
 	@Test

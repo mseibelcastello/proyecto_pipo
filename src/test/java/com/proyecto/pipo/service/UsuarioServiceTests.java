@@ -255,16 +255,39 @@ class UsuarioServiceTests {
 	// --- Listar ---
 
 	@Test
-	void listarPoneLosPendientesPrimeroYOrdenaPorNombre() {
+	void listarPoneLasSolicitudesPrimeroLuegoLosMailsSinConfirmarYAlFinalLosActivos() {
 		when(repository.findAll()).thenReturn(List.of(
 				usuario(1, "zoe", Rol.ADMIN, EstadoUsuario.ACTIVO),
 				usuario(2, "beto", Rol.USUARIO, EstadoUsuario.ACTIVO),
 				usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE),
-				usuario(4, "sin-mail-confirmado", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR)));
+				usuario(4, "sin-confirmar", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR)));
 
 		List<UsuarioAdminResponse> lista = service.listar();
 
-		assertThat(lista).extracting(UsuarioAdminResponse::username).containsExactly("nuevo", "beto", "zoe");
+		assertThat(lista).extracting(UsuarioAdminResponse::username)
+				.containsExactly("nuevo", "sin-confirmar", "beto", "zoe");
+	}
+
+	@Test
+	void listarDiceCuandoVenceElLinkDeQuienNoConfirmoElMail() {
+		Usuario sinConfirmar = usuario(4, "sin-confirmar", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR);
+		Usuario pendiente = usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE);
+		when(repository.findAll()).thenReturn(List.of(sinConfirmar, pendiente));
+		when(tokensRepository.findByTipo(TipoToken.VERIFICACION)).thenReturn(List.of(
+				new TokenUsuario(1L, sinConfirmar, TipoToken.VERIFICACION, "h1", 123_456L),
+				new TokenUsuario(2L, pendiente, TipoToken.VERIFICACION, "h2", 999L)));
+
+		List<UsuarioAdminResponse> lista = service.listar();
+
+		assertThat(lista).extracting(UsuarioAdminResponse::venceEn).containsExactly(null, 123_456L);
+	}
+
+	@Test
+	void listarMuestraElMailDeCadaUsuario() {
+		when(repository.findAll()).thenReturn(List.of(
+				new Usuario(4L, "ana", "hash", "ana@ejemplo.com", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR)));
+
+		assertThat(service.listar().get(0).email()).isEqualTo("ana@ejemplo.com");
 	}
 
 	// --- Aceptar ---

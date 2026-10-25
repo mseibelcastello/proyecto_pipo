@@ -266,12 +266,12 @@ Toda la API exige estar logueado, salvo `POST /api/auth/login`, `/api/auth/logou
 
 | Endpoint | Descripción |
 |----------|-------------|
-| `GET /api/usuarios` | Todos los usuarios, con las solicitudes pendientes primero |
+| `GET /api/usuarios` | Todos los usuarios, con su mail y su estado, en el orden en que se atienden: primero los `PENDIENTE` (confirmaron el mail, esperan al administrador), después los `SIN_VERIFICAR` (se les mandó el mail y no lo confirmaron; traen `venceEn`, cuándo vence su link) y al final los `ACTIVO` |
 | `POST /api/usuarios/{id}/aceptar` | Acepta una solicitud y le da el rol de `{rol}` |
 | `PUT /api/usuarios/{id}/rol` | Cambia el rol de un usuario activo. Nadie puede cambiarse el propio, así que siempre queda al menos un ADMIN |
-| `DELETE /api/usuarios/{id}` | Elimina un usuario o rechaza una solicitud. Nadie puede eliminarse a sí mismo |
+| `DELETE /api/usuarios/{id}` | Elimina un usuario, rechaza una solicitud o descarta un mail sin confirmar. Nadie puede eliminarse a sí mismo |
 
-El rol y el acceso se leen de la base en cada petición, no del token: si un administrador cambia el rol de alguien o lo elimina, vale al instante, aunque esa persona tenga una cookie de 8 horas sin vencer. En el front, la pestaña **Usuarios** (`/usuarios`) solo aparece para ADMIN; el panel avisa cuántas solicitudes esperan.
+El rol y el acceso se leen de la base en cada petición, no del token: si un administrador cambia el rol de alguien o lo elimina, vale al instante, aunque esa persona tenga una cookie de 8 horas sin vencer. En el front, la pestaña **Usuarios** (`/usuarios`) solo aparece para ADMIN y tiene tres listas: *Esperan tu aceptación* (para aceptar con un rol o rechazar), *Mails enviados sin confirmar* (con el mail y cuánto falta para que venza el link, y la opción de descartarlos) y *Usuarios validados* (para cambiar el rol o eliminar). El panel avisa cuántas solicitudes esperan. **Cuánto duran los links:** el de confirmar el mail, 24 horas; el de cambiar la contraseña, 1 hora; los dos se pueden usar una sola vez. Cuando vence el de confirmación, la cuenta sin confirmar se borra sola la próxima vez que alguien se registra, y esa persona puede volver a pedirla con el mismo usuario.
 
 Variables de entorno:
 

@@ -14,11 +14,11 @@ vi.mock("@/services/api", async (importar) => ({
   eliminarUsuario: vi.fn(),
 }));
 
-const pendiente: UsuarioAdmin = { id: 3, username: "nuevo", email: "nuevo@ejemplo.com", rol: "USUARIO", estado: "PENDIENTE" };
-const activo: UsuarioAdmin = { id: 2, username: "beto", email: null, rol: "USUARIO", estado: "ACTIVO" };
+const pendiente: UsuarioAdmin = { id: 3, username: "nuevo", email: "nuevo@ejemplo.com", rol: "USUARIO", estado: "PENDIENTE", venceEn: null };
+const activo: UsuarioAdmin = { id: 2, username: "beto", email: null, rol: "USUARIO", estado: "ACTIVO", venceEn: null };
 
-const fila = (usuario: UsuarioAdmin, esYo = false) =>
-  render(<ul><FilaUsuario usuario={usuario} esYo={esYo} /></ul>);
+const fila = (usuario: UsuarioAdmin, esYo = false, vence?: { texto: string; vencido: boolean }) =>
+  render(<ul><FilaUsuario usuario={usuario} esYo={esYo} vence={vence} /></ul>);
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
@@ -102,5 +102,44 @@ describe("FilaUsuario del propio administrador", () => {
     expect(screen.getByText("Vos")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("FilaUsuario con el mail sin confirmar", () => {
+  const sinConfirmar: UsuarioAdmin = {
+    id: 5,
+    username: "lola",
+    email: "lola@ejemplo.com",
+    rol: "USUARIO",
+    estado: "SIN_VERIFICAR",
+    venceEn: 123,
+  };
+
+  it("muestra el mail y cuándo vence el link, sin selector de rol ni botón de aceptar", () => {
+    fila(sinConfirmar, false, { texto: "Vence en 18 h", vencido: false });
+
+    expect(screen.getByText("lola@ejemplo.com")).toBeTruthy();
+    expect(screen.getByText("Vence en 18 h")).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aceptar" })).toBeNull();
+  });
+
+  it("un link vencido se muestra como vencido", () => {
+    fila(sinConfirmar, false, { texto: "Venció hace 2 días", vencido: true });
+
+    expect(screen.getByText("Venció hace 2 días")).toBeTruthy();
+  });
+
+  it("se puede descartar, con confirmación", async () => {
+    vi.mocked(eliminarUsuario).mockResolvedValue();
+    fila(sinConfirmar, false, { texto: "Vence en 18 h", vencido: false });
+
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(eliminarUsuario).not.toHaveBeenCalled();
+    expect(screen.getByText("¿Descartar?")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sí" }));
+
+    await waitFor(() => expect(eliminarUsuario).toHaveBeenCalledWith(5));
   });
 });
