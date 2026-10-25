@@ -3,27 +3,36 @@ package com.proyecto.pipo.security;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+
+import com.proyecto.pipo.model.EstadoUsuario;
+import com.proyecto.pipo.model.Usuario;
+import com.proyecto.pipo.repository.UsuarioRepository;
 
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
@@ -45,8 +54,8 @@ public class SecurityConfig {
 
 	@Bean
 	@Profile("!test")
-	SecurityFilterChain filtros(HttpSecurity http, @Value("${pipo.jwt.cookie-name:pipo_token}") String nombreCookie)
-			throws Exception {
+	SecurityFilterChain filtros(HttpSecurity http, @Value("${pipo.jwt.cookie-name:pipo_token}") String nombreCookie,
+			UsuarioRepository usuarios) throws Exception {
 		AuthenticationEntryPoint noAutenticado = (request, response, ex) -> responderError(response,
 				HttpServletResponse.SC_UNAUTHORIZED, "No autenticado");
 		AccessDeniedHandler sinPermiso = (request, response, ex) -> responderError(response,
@@ -60,9 +69,12 @@ public class SecurityConfig {
 				.sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(reglas -> reglas
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+						// Cualquiera puede pedir una cuenta; queda pendiente hasta que un administrador la acepta.
+						.requestMatchers(HttpMethod.POST, "/api/auth/registro").permitAll()
 						// Cerrar sesión no necesita estar autenticado: con un token vencido también hay que
 						// poder borrar la cookie.
 						.requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
+						.requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.exceptionHandling(errores -> errores
 						.authenticationEntryPoint(noAutenticado)
@@ -71,7 +83,7 @@ public class SecurityConfig {
 						.bearerTokenResolver(resolverDesdeCookie(nombreCookie))
 						.authenticationEntryPoint(noAutenticado)
 						.accessDeniedHandler(sinPermiso)
-						.jwt(jwt -> jwt.jwtAuthenticationConverter(convertidor())));
+						.jwt(jwt -> jwt.jwtAuthenticationConverter(convertidor(usuarios))));
 		return http.build();
 	}
 
@@ -88,7 +100,7 @@ public class SecurityConfig {
 	// Rutas públicas que no deben mirar la cookie: si el navegador trae una vencida o inválida (la sesión
 	// venció, o el backend se reinició con otra clave), el filtro la rechazaría con 401 antes de llegar a la
 	// ruta, y el usuario no podría iniciar sesión de nuevo ni cerrarla.
-	private static final Set<String> RUTAS_QUE_IGNORAN_LA_COOKIE = Set.of("/api/auth/login", "/api/auth/logout");
+	private static final Set<String> RUTAS_QUE_IGNORAN_LA_COOKIE = Set.of("/api/auth/login", "/api/auth/registro", "/api/auth/logout");
 
 	// Lee el token de la cookie en vez del header Authorization.
 	private static BearerTokenResolver resolverDesdeCookie(String nombreCookie) {
@@ -109,14 +121,16 @@ public class SecurityConfig {
 		};
 	}
 
-	// El claim "rol" del token pasa a ser la autoridad ROLE_<ROL> de Spring Security.
-	private static JwtAuthenticationConverter convertidor() {
-		JwtGrantedAuthoritiesConverter autoridades = new JwtGrantedAuthoritiesConverter();
-		autoridades.setAuthoritiesClaimName(JwtService.CLAIM_ROL);
-		autoridades.setAuthorityPrefix("ROLE_");
-		JwtAuthenticationConverter convertidor = new JwtAuthenticationConverter();
-		convertidor.setJwtGrantedAuthoritiesConverter(autoridades);
-		return convertidor;
+	// El rol y el acceso salen de la base en cada petición, no del token (que dura horas): así, si un
+	// administrador cambia el rol de alguien o lo elimina, el cambio vale enseguida.
+	private static Converter<Jwt, AbstractAuthenticationToken> convertidor(UsuarioRepository usuarios) {
+		return jwt -> {
+			Usuario usuario = usuarios.findByUsername(jwt.getSubject())
+					.filter(u -> u.getEstado() == EstadoUsuario.ACTIVO)
+					.orElseThrow(() -> new InvalidBearerTokenException("El usuario ya no tiene acceso"));
+			return new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name())),
+					usuario.getUsername());
+		};
 	}
 
 	private static void responderError(HttpServletResponse response, int estado, String mensaje) throws IOException {

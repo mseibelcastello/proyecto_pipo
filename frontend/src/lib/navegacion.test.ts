@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { esActiva, opcionesDeNavegacion } from "./navegacion";
 
 describe("opcionesDeNavegacion", () => {
-  it.each(["ADMIN", "DUENIO"] as const)("%s ve inicio, productos y stock", (rol) => {
-    expect(opcionesDeNavegacion(rol).map((o) => o.href)).toEqual(["/", "/productos", "/stock"]);
+  it("el administrador ve todo, incluida la pestaña de usuarios", () => {
+    expect(opcionesDeNavegacion("ADMIN").map((o) => o.href)).toEqual(["/", "/productos", "/stock", "/usuarios"]);
   });
 
-  it("COCINA no ve productos", () => {
-    expect(opcionesDeNavegacion("COCINA").map((o) => o.href)).toEqual(["/", "/stock"]);
+  it("el usuario normal ve todo menos usuarios", () => {
+    expect(opcionesDeNavegacion("USUARIO").map((o) => o.href)).toEqual(["/", "/productos", "/stock"]);
   });
 });
 

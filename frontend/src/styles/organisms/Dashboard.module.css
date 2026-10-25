@@ -5,8 +5,10 @@
   letter-spacing: -0.02em;
 }
 
-/* Acceso grande a la carga del stock del día */
+/* Accesos grandes: la carga del stock del día y, para administradores, los usuarios */
 .acceso {
+  display: grid;
+  gap: 12px;
   margin-bottom: 20px;
 }
 

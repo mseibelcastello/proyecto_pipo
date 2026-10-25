@@ -16,6 +16,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtException;
 
+import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
 import com.proyecto.pipo.model.Usuario;
 
@@ -23,7 +24,7 @@ class JwtServiceTests {
 
 	private static final String SECRETO = "secreto-de-prueba-de-al-menos-32-caracteres";
 	private static final String OTRO_SECRETO = "otro-secreto-distinto-de-al-menos-32-caracteres";
-	private static final Usuario ANA = new Usuario(1L, "ana", "hash", Rol.COCINA);
+	private static final Usuario ANA = new Usuario(1L, "ana", "hash", Rol.USUARIO, EstadoUsuario.ACTIVO);
 
 	private JwtService servicio(String secreto, Duration duracion, String... perfiles) {
 		MockEnvironment entorno = new MockEnvironment();
@@ -43,7 +44,7 @@ class JwtServiceTests {
 
 		assertThat(jwt.getSubject()).isEqualTo("ana");
 		assertThat(jwt.getClaimAsString("iss")).isEqualTo("pipo");
-		assertThat(jwt.getClaimAsString("rol")).isEqualTo("COCINA");
+		assertThat(jwt.getClaimAsString("rol")).isEqualTo("USUARIO");
 		assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofHours(1));
 	}
 
@@ -64,7 +65,7 @@ class JwtServiceTests {
 
 	@Test
 	void rechazaUnTokenVencido() {
-		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "COCINA");
+		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "USUARIO");
 
 		assertThatThrownBy(() -> servicio(SECRETO, Duration.ofHours(1)).decoder().decode(vencido))
 				.isInstanceOf(JwtException.class);
@@ -83,10 +84,10 @@ class JwtServiceTests {
 		JwtService servicio = servicio(SECRETO, Duration.ofHours(1));
 		String[] partes = servicio.crear(ANA).split("\\.");
 		String cuerpo = new String(Base64.getUrlDecoder().decode(partes[1]), StandardCharsets.UTF_8);
-		assertThat(cuerpo).contains("COCINA");
+		assertThat(cuerpo).contains("USUARIO");
 
 		// Un usuario de cocina intenta ascenderse a ADMIN editando el token sin poder volver a firmarlo.
-		String adulterado = partes[0] + "." + base64Url(cuerpo.replace("COCINA", "ADMIN")) + "." + partes[2];
+		String adulterado = partes[0] + "." + base64Url(cuerpo.replace("USUARIO", "ADMIN")) + "." + partes[2];
 
 		assertThatThrownBy(() -> servicio.decoder().decode(adulterado)).isInstanceOf(JwtException.class);
 	}

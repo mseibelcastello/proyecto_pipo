@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import com.proyecto.pipo.dto.LoginRequest;
 import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
+import com.proyecto.pipo.exception.CuentaPendienteException;
 import com.proyecto.pipo.exception.DemasiadosIntentosException;
+import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Usuario;
 import com.proyecto.pipo.repository.UsuarioRepository;
 import com.proyecto.pipo.security.JwtService;
@@ -75,8 +77,21 @@ public class AuthService {
 
 		limpiarFallos(username);
 		Usuario encontrado = usuario.get();
+		// Recién acá, con la contraseña ya comprobada, se avisa que falta la aprobación.
+		if (encontrado.getEstado() != EstadoUsuario.ACTIVO) {
+			log.info("Login de una cuenta pendiente id={}", encontrado.getId());
+			throw new CuentaPendienteException();
+		}
 		log.info("Login correcto id={} rol={}", encontrado.getId(), encontrado.getRol());
 		return new Sesion(jwtService.crear(encontrado), new UsuarioResponse(encontrado.getUsername(), encontrado.getRol()));
+	}
+
+	// Quién es un usuario con sesión, según la base (no según el token: el rol pudo cambiar después).
+	public UsuarioResponse yo(String username) {
+		return repository.findByUsername(username)
+				.filter(usuario -> usuario.getEstado() == EstadoUsuario.ACTIVO)
+				.map(usuario -> new UsuarioResponse(usuario.getUsername(), usuario.getRol()))
+				.orElseThrow(CredencialesInvalidasException::new);
 	}
 
 	public static String normalizar(String username) {

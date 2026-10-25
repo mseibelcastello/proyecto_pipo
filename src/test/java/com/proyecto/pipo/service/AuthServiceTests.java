@@ -24,7 +24,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.proyecto.pipo.dto.LoginRequest;
 import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
+import com.proyecto.pipo.exception.CuentaPendienteException;
 import com.proyecto.pipo.exception.DemasiadosIntentosException;
+import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
 import com.proyecto.pipo.model.Usuario;
 import com.proyecto.pipo.repository.UsuarioRepository;
@@ -56,7 +58,7 @@ class AuthServiceTests {
 	}
 
 	private Usuario usuario(String username, Rol rol) {
-		return new Usuario(1L, username, codificador.encode(CLAVE), rol);
+		return new Usuario(1L, username, codificador.encode(CLAVE), rol, EstadoUsuario.ACTIVO);
 	}
 
 	private LoginRequest datos(String username, String password) {
@@ -84,7 +86,7 @@ class AuthServiceTests {
 
 	@Test
 	void ignoraMayusculasYEspaciosEnElUsuario() {
-		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.COCINA)));
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.USUARIO)));
 
 		AuthService.Sesion sesion = service.login(datos("  ANA ", CLAVE));
 
@@ -156,7 +158,7 @@ class AuthServiceTests {
 	@Test
 	void elBloqueoEsPorUsuarioYNoAfectaALosDemas() {
 		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
-		when(repository.findByUsername("beto")).thenReturn(Optional.of(usuario("beto", Rol.COCINA)));
+		when(repository.findByUsername("beto")).thenReturn(Optional.of(usuario("beto", Rol.USUARIO)));
 		for (int i = 0; i < 5; i++) {
 			falla("ana", "otra-clave-123");
 		}
@@ -196,6 +198,43 @@ class AuthServiceTests {
 	void normalizarDejaElUsuarioEnMinusculasYSinEspacios() {
 		assertThat(AuthService.normalizar("  Admin ")).isEqualTo("admin");
 		assertThat(AuthService.normalizar("SANTIAGO")).isEqualTo("santiago");
+	}
+
+	@Test
+	void unaCuentaPendienteNoEntraAunqueLaContraseniaSeaCorrecta() {
+		Usuario pendiente = usuario("ana", Rol.USUARIO);
+		pendiente.setEstado(EstadoUsuario.PENDIENTE);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(pendiente));
+
+		assertThatThrownBy(() -> service.login(datos("ana", CLAVE))).isInstanceOf(CuentaPendienteException.class);
+	}
+
+	@Test
+	void conUnaContraseniaIncorrectaUnaCuentaPendienteNoRevelaQueExiste() {
+		Usuario pendiente = usuario("ana", Rol.USUARIO);
+		pendiente.setEstado(EstadoUsuario.PENDIENTE);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(pendiente));
+
+		assertThatThrownBy(() -> service.login(datos("ana", "otra-clave-1")))
+				.isInstanceOf(CredencialesInvalidasException.class);
+	}
+
+	@Test
+	void yoDevuelveElRolActualDeLaBase() {
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(usuario("ana", Rol.ADMIN)));
+
+		assertThat(service.yo("ana")).isEqualTo(new UsuarioResponse("ana", Rol.ADMIN));
+	}
+
+	@Test
+	void yoRechazaAUnUsuarioEliminadoOPendiente() {
+		when(repository.findByUsername("fantasma")).thenReturn(Optional.empty());
+		Usuario pendiente = usuario("ana", Rol.USUARIO);
+		pendiente.setEstado(EstadoUsuario.PENDIENTE);
+		when(repository.findByUsername("ana")).thenReturn(Optional.of(pendiente));
+
+		assertThatThrownBy(() -> service.yo("fantasma")).isInstanceOf(CredencialesInvalidasException.class);
+		assertThatThrownBy(() -> service.yo("ana")).isInstanceOf(CredencialesInvalidasException.class);
 	}
 
 }

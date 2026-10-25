@@ -82,6 +82,7 @@ proyecto_pipo/
     │   │   ├── controller/                 # C: endpoints REST (/api/**)
     │   │   │   ├── PingController.java     # GET /api/ping -> {"status":"ok"}
     │   │   │   ├── ProductoController.java # GET y POST /api/productos
+    │   │   │   ├── UsuarioController.java  # /api/usuarios (solo ADMIN): aceptar, cambiar rol, eliminar
     │   │   │   └── ManejadorErrores.java   # Errores de validación -> JSON {campo: mensaje}
     │   │   ├── service/
     │   │   │   └── ProductoService.java    # Lógica de negocio de productos
@@ -221,7 +222,7 @@ npm test         # tests (Vitest)
 
 **Cómo se cargan los datos:** las pantallas son componentes de servidor. El servidor de Next pide los datos al backend (`services/servidor.ts`, reenviando la cookie de sesión) y el HTML llega ya con ellos; mientras tanto se ve la tarjeta con una barra de carga (`Suspense`). Para cambiar algo (guardar un producto, el stock, cerrar sesión) los componentes de cliente usan `services/api.ts` desde el navegador. Si el backend no responde, `app/error.tsx` muestra el aviso con un botón para reintentar.
 
-**Roles:** el menú y las pantallas de `/productos` solo están para ADMIN y DUENIO (`lib/permisos.ts`); COCINA ve el inicio y el stock. Es solo orden del front: el backend todavía deja usar toda la API a cualquier usuario con sesión.
+**Roles:** cualquier usuario ve el inicio, productos y stock; la pestaña y la pantalla de usuarios (`/usuarios`) son solo para ADMIN (`lib/permisos.ts`). El front las oculta y redirige, pero la barrera real es el backend (403 en `/api/usuarios`). Desde el login se llega a `/registro` para pedir una cuenta; esa pantalla y `/login` son las únicas que se abren sin sesión (`proxy.ts`).
 
 **Tests del front:** `npm test` corre Vitest (`*.test.ts` junto a cada archivo): formato, resumen, permisos, las llamadas de `api.ts` con `fetch` simulado y el hook `useStock`.
 
@@ -239,15 +240,27 @@ En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 
 ## Autenticación
 
-Toda la API exige estar logueado, salvo `POST /api/auth/login` y `POST /api/auth/logout`. El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
+Toda la API exige estar logueado, salvo `POST /api/auth/login`, `POST /api/auth/registro` y `POST /api/auth/logout`. El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
 
 | Endpoint | Descripción |
 |----------|-------------|
 | `POST /api/auth/login` | Recibe `{username, password}`, responde `{username, rol}` y crea la cookie. Tras 5 fallos seguidos de un usuario, bloquea ese usuario 15 minutos (429) |
+| `POST /api/auth/registro` | Pública. Recibe `{username, password}` (usuario de 3 a 50 caracteres con letras, números, `.`, `-` o `_`; contraseña de 8 a 72) y crea una cuenta **pendiente** con rol USUARIO (201). Si el nombre ya existe responde 409 y, si ya hay 50 solicitudes sin responder, 429 |
 | `POST /api/auth/logout` | Borra la cookie |
-| `GET /api/auth/me` | Devuelve el usuario logueado |
+| `GET /api/auth/me` | Devuelve el usuario logueado, con el rol que tiene en la base ahora |
 
-Roles: `ADMIN`, `DUENIO`, `COCINA`. Por ahora todos pueden usar toda la API; las restricciones por rol se agregan con `@PreAuthorize`.
+**Roles y cuentas.** Hay dos roles: `ADMIN` (ve todo y además gestiona los usuarios) y `USUARIO` (productos y stock, sin la parte de usuarios). Quien se registra desde el login queda `PENDIENTE` y no puede entrar (el login responde 403 "Tu cuenta todavía no fue aceptada por un administrador", solo si la contraseña era correcta) hasta que un administrador lo acepta y le da un rol. El primer ADMIN se crea con el `.env`.
+
+**Administración de usuarios** (solo ADMIN: el resto recibe 403 en todo `/api/usuarios`):
+
+| Endpoint | Descripción |
+|----------|-------------|
+| `GET /api/usuarios` | Todos los usuarios, con las solicitudes pendientes primero |
+| `POST /api/usuarios/{id}/aceptar` | Acepta una solicitud y le da el rol de `{rol}` |
+| `PUT /api/usuarios/{id}/rol` | Cambia el rol de un usuario activo. Nadie puede cambiarse el propio, así que siempre queda al menos un ADMIN |
+| `DELETE /api/usuarios/{id}` | Elimina un usuario o rechaza una solicitud. Nadie puede eliminarse a sí mismo |
+
+El rol y el acceso se leen de la base en cada petición, no del token: si un administrador cambia el rol de alguien o lo elimina, vale al instante, aunque esa persona tenga una cookie de 8 horas sin vencer. En el front, la pestaña **Usuarios** (`/usuarios`) solo aparece para ADMIN; el panel avisa cuántas solicitudes esperan.
 
 Variables de entorno:
 

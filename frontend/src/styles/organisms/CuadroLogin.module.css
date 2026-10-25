@@ -30,3 +30,18 @@
     padding: 28px 28px 32px;
   }
 }
+
+/* Botón secundario debajo del formulario: crear cuenta / volver al login. */
+.alternativa {
+  margin-top: 12px;
+}
+
+.pregunta {
+  margin: 20px 0 10px;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.separado {
+  margin-bottom: 16px;
+}

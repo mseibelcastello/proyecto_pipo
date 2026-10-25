@@ -70,6 +70,11 @@ export default function CuadroLogin() {
             {enviando ? "Entrando..." : "Entrar"}
           </Boton>
         </form>
+
+        <p className={styles.pregunta}>¿Todavía no tenés cuenta?</p>
+        <Boton href="/registro" variante="secundario" bloque>
+          Crear cuenta
+        </Boton>
       </div>
     </section>
   );

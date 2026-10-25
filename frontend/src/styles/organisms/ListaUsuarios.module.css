@@ -1,0 +1,11 @@
+/* Las dos tarjetas (solicitudes y usuarios) una debajo de la otra, separadas. */
+.tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+}

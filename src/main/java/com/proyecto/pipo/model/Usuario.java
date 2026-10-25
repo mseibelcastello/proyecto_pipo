@@ -37,4 +37,8 @@ public class Usuario {
 	@Column(nullable = false)
 	private Rol rol;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private EstadoUsuario estado;
+
 }

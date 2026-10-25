@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  aceptarUsuario,
   actualizarProducto,
+  cambiarRolUsuario,
   crearProducto,
+  eliminarUsuario,
   ErrorLogin,
   ErrorNoAutenticado,
   ErrorValidacion,
   guardarStock,
   login,
+  registrar,
 } from "./api";
 
 const fetchFalso = vi.fn();
@@ -118,5 +122,87 @@ describe("login", () => {
     fetchFalso.mockResolvedValueOnce(responder(500));
 
     await expect(login("a", "b")).rejects.toThrow("No se pudo iniciar sesión. Probá de nuevo.");
+  });
+});
+
+describe("login de una cuenta pendiente", () => {
+  it("un 403 trae el aviso de que falta la aprobación", async () => {
+    fetchFalso.mockResolvedValueOnce(
+      responder(403, { general: "Tu cuenta todavía no fue aceptada por un administrador" }),
+    );
+
+    const error = await login("ana", "clave-segura-1").catch((e) => e);
+
+    expect(error).toBeInstanceOf(ErrorLogin);
+    expect(error.message).toBe("Tu cuenta todavía no fue aceptada por un administrador");
+  });
+});
+
+describe("registrar", () => {
+  it("envía usuario y contraseña a /api/auth/registro sin pedir sesión", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(201, { username: "ana", rol: "USUARIO" }));
+
+    await expect(registrar("ana", "clave-segura-1")).resolves.toEqual({ username: "ana", rol: "USUARIO" });
+
+    const [url, init] = fetchFalso.mock.calls[0];
+    expect(url).toBe("/api/auth/registro");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ username: "ana", password: "clave-segura-1" });
+  });
+
+  it.each([400, 409, 429])("un %s trae el motivo por campo", async (estado) => {
+    fetchFalso.mockResolvedValueOnce(responder(estado, { username: "Ese nombre de usuario ya está en uso" }));
+
+    const error = await registrar("ana", "clave-segura-1").catch((e) => e);
+
+    expect(error).toBeInstanceOf(ErrorValidacion);
+    expect(error.errores.username).toBe("Ese nombre de usuario ya está en uso");
+  });
+
+  it("un 401 no vuelve al login: sin sesión es lo normal", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(401));
+
+    await expect(registrar("ana", "clave-segura-1")).rejects.toThrow("El backend respondió 401");
+    expect(irA).not.toHaveBeenCalled();
+  });
+});
+
+describe("administración de usuarios", () => {
+  it("acepta una solicitud con el rol elegido", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(200, { id: 3, username: "nuevo", rol: "ADMIN", estado: "ACTIVO" }));
+
+    await aceptarUsuario(3, "ADMIN");
+
+    const [url, init] = fetchFalso.mock.calls[0];
+    expect(url).toBe("/api/usuarios/3/aceptar");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ rol: "ADMIN" });
+  });
+
+  it("cambia el rol con PUT", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(200, { id: 2, username: "beto", rol: "ADMIN", estado: "ACTIVO" }));
+
+    await cambiarRolUsuario(2, "ADMIN");
+
+    expect(fetchFalso.mock.calls[0][0]).toBe("/api/usuarios/2/rol");
+    expect(fetchFalso.mock.calls[0][1].method).toBe("PUT");
+  });
+
+  it("elimina con DELETE", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(204));
+
+    await expect(eliminarUsuario(2)).resolves.toBeUndefined();
+
+    expect(fetchFalso.mock.calls[0][0]).toBe("/api/usuarios/2");
+    expect(fetchFalso.mock.calls[0][1].method).toBe("DELETE");
+  });
+
+  it("un 409 trae el motivo, por ejemplo al eliminarse a uno mismo", async () => {
+    fetchFalso.mockResolvedValueOnce(responder(409, { general: "No podés eliminar tu propio usuario" }));
+
+    const error = await eliminarUsuario(1).catch((e) => e);
+
+    expect(error).toBeInstanceOf(ErrorValidacion);
+    expect(error.errores.general).toBe("No podés eliminar tu propio usuario");
   });
 });

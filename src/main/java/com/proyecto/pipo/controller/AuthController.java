@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -12,14 +13,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.proyecto.pipo.dto.LoginRequest;
+import com.proyecto.pipo.dto.RegistroRequest;
 import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
-import com.proyecto.pipo.model.Rol;
 import com.proyecto.pipo.security.JwtService;
 import com.proyecto.pipo.service.AuthService;
+import com.proyecto.pipo.service.UsuarioService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
 
 	private final AuthService authService;
+	private final UsuarioService usuarioService;
 	private final JwtService jwtService;
 
 	@Value("${pipo.jwt.cookie-name:pipo_token}")
@@ -47,6 +51,13 @@ public class AuthController {
 				.body(sesion.usuario());
 	}
 
+	// Pública: cualquiera puede pedir una cuenta. Queda pendiente hasta que un administrador la acepta.
+	@PostMapping("/registro")
+	@ResponseStatus(HttpStatus.CREATED)
+	public UsuarioResponse registro(@Valid @RequestBody RegistroRequest datos) {
+		return usuarioService.registrar(datos);
+	}
+
 	@PostMapping("/logout")
 	public ResponseEntity<Void> logout() {
 		return ResponseEntity.noContent()
@@ -60,7 +71,7 @@ public class AuthController {
 		if (jwt == null) {
 			throw new CredencialesInvalidasException();
 		}
-		return new UsuarioResponse(jwt.getSubject(), Rol.valueOf(jwt.getClaimAsString("rol")));
+		return authService.yo(jwt.getSubject());
 	}
 
 	// HttpOnly: el JavaScript no la lee. SameSite=Strict: el navegador no la manda desde otros sitios.

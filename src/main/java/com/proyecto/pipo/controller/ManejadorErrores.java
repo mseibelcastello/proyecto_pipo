@@ -12,10 +12,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.proyecto.pipo.exception.CantidadInferiorAVendidoException;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
+import com.proyecto.pipo.exception.CuentaPendienteException;
+import com.proyecto.pipo.exception.DemasiadasSolicitudesException;
 import com.proyecto.pipo.exception.DemasiadosIntentosException;
+import com.proyecto.pipo.exception.OperacionNoPermitidaException;
 import com.proyecto.pipo.exception.ProductoNoEncontradoException;
 import com.proyecto.pipo.exception.SinStockPrevioException;
 import com.proyecto.pipo.exception.StockInsuficienteException;
+import com.proyecto.pipo.exception.UsuarioExistenteException;
+import com.proyecto.pipo.exception.UsuarioNoEncontradoException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -78,6 +83,38 @@ public class ManejadorErrores {
 	@ExceptionHandler(SinStockPrevioException.class)
 	@ResponseStatus(HttpStatus.NOT_FOUND)
 	public Map<String, String> sinStockPrevio(SinStockPrevioException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(CuentaPendienteException.class)
+	@ResponseStatus(HttpStatus.FORBIDDEN)
+	public Map<String, String> cuentaPendiente(CuentaPendienteException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	// Va con la clave "username" para que el front lo muestre debajo de ese campo.
+	@ExceptionHandler(UsuarioExistenteException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public Map<String, String> usuarioExistente(UsuarioExistenteException ex) {
+		return Map.of("username", ex.getMessage());
+	}
+
+	@ExceptionHandler(DemasiadasSolicitudesException.class)
+	@ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+	public Map<String, String> demasiadasSolicitudes(DemasiadasSolicitudesException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(UsuarioNoEncontradoException.class)
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	public Map<String, String> usuarioNoEncontrado(UsuarioNoEncontradoException ex) {
+		log.warn("{}", ex.getMessage());
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(OperacionNoPermitidaException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public Map<String, String> operacionNoPermitida(OperacionNoPermitidaException ex) {
 		return Map.of("general", ex.getMessage());
 	}
 

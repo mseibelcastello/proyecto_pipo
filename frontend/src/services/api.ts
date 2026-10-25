@@ -1,6 +1,6 @@
 import type { NuevoProducto, Producto } from "@/types/producto";
 import type { CantidadStock, StockItem } from "@/types/stock";
-import type { Usuario } from "@/types/usuario";
+import type { Rol, Usuario, UsuarioAdmin } from "@/types/usuario";
 
 // Llamadas a la API desde el navegador (alta, modificación, baja, stock, sesión). Usan rutas relativas
 // (/api/...): Next las reenvía al backend (ver next.config.ts). Las lecturas de las pantallas se hacen en
@@ -122,10 +122,51 @@ export async function login(username: string, password: string): Promise<Usuario
     return respuesta.json();
   }
 
-  const errores = [400, 401, 429].includes(respuesta.status) ? await leerErrores(respuesta) : {};
+  const errores = [400, 401, 403, 429].includes(respuesta.status) ? await leerErrores(respuesta) : {};
   // En un 400 el mensaje es el de un campo (por ejemplo "El usuario es obligatorio").
   const mensaje = errores.general ?? Object.values(errores)[0] ?? "No se pudo iniciar sesión. Probá de nuevo.";
   throw new ErrorLogin(mensaje);
+}
+
+// Pide una cuenta nueva. No inicia sesión: queda pendiente hasta que un administrador la acepta.
+// Un 400 (datos inválidos), 409 (el nombre ya existe) o 429 (demasiadas solicitudes) trae el motivo.
+export async function registrar(username: string, password: string): Promise<Usuario> {
+  const respuesta = await fetch("/api/auth/registro", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+
+  if (respuesta.ok) {
+    return respuesta.json();
+  }
+  if ([400, 409, 429].includes(respuesta.status)) {
+    throw new ErrorValidacion(await leerErrores(respuesta));
+  }
+  throw new Error(`El backend respondió ${respuesta.status}`);
+}
+
+// Administración de usuarios (solo ADMIN). Un 400, 404 o 409 trae el motivo, por ejemplo "No podés eliminar tu propio usuario".
+const ESTADOS_USUARIOS_CON_MOTIVO = [400, 404, 409];
+
+export function aceptarUsuario(id: number, rol: Rol): Promise<UsuarioAdmin> {
+  return enviarJson(`/api/usuarios/${id}/aceptar`, "POST", { rol }, ESTADOS_USUARIOS_CON_MOTIVO);
+}
+
+export function cambiarRolUsuario(id: number, rol: Rol): Promise<UsuarioAdmin> {
+  return enviarJson(`/api/usuarios/${id}/rol`, "PUT", { rol }, ESTADOS_USUARIOS_CON_MOTIVO);
+}
+
+// Elimina un usuario o rechaza una solicitud pendiente.
+export async function eliminarUsuario(id: number): Promise<void> {
+  const respuesta = await fetchApi(`/api/usuarios/${id}`, { method: "DELETE" });
+
+  if (ESTADOS_USUARIOS_CON_MOTIVO.includes(respuesta.status)) {
+    throw new ErrorValidacion(await leerErrores(respuesta));
+  }
+  if (!respuesta.ok) {
+    throw new Error(`El backend respondió ${respuesta.status}`);
+  }
 }
 
 export async function logout(): Promise<void> {

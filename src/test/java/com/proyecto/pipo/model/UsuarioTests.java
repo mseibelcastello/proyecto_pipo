@@ -8,14 +8,20 @@ class UsuarioTests {
 
 	@Test
 	void elHashNoApareceEnElToString() {
-		Usuario usuario = new Usuario(1L, "ana", "$2a$10$hash-que-no-debe-salir-en-un-log", Rol.ADMIN);
+		Usuario usuario = new Usuario(1L, "ana", "$2a$10$hash-que-no-debe-salir-en-un-log", Rol.ADMIN,
+				EstadoUsuario.ACTIVO);
 
 		assertThat(usuario.toString()).contains("ana").doesNotContain("hash-que-no-debe-salir");
 	}
 
 	@Test
-	void existenLosTresRolesDelNegocio() {
-		assertThat(Rol.values()).containsExactly(Rol.ADMIN, Rol.DUENIO, Rol.COCINA);
+	void existenLosDosRolesDelNegocio() {
+		assertThat(Rol.values()).containsExactly(Rol.ADMIN, Rol.USUARIO);
+	}
+
+	@Test
+	void unaCuentaNuevaEsPendienteHastaQueSeAcepta() {
+		assertThat(EstadoUsuario.values()).containsExactly(EstadoUsuario.PENDIENTE, EstadoUsuario.ACTIVO);
 	}
 
 }

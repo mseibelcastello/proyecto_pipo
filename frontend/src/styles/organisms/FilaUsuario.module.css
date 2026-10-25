@@ -1,0 +1,67 @@
+.fila {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 4px;
+  list-style: none;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--linea);
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.rol {
+  color: var(--tinta-suave);
+}
+
+/* Celular: el rol ocupa el ancho y los botones van debajo. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.acciones select {
+  flex: 1 1 100%;
+}
+
+.confirmacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.error {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .fila {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .acciones select {
+    flex: 0 0 auto;
+    width: 12rem;
+  }
+}

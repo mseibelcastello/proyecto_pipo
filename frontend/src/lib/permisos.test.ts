@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { puedeGestionarProductos } from "./permisos";
+import { puedeGestionarUsuarios } from "./permisos";
 
-describe("puedeGestionarProductos", () => {
+describe("puedeGestionarUsuarios", () => {
   it.each([
     ["ADMIN", true],
-    ["DUENIO", true],
-    ["COCINA", false],
+    ["USUARIO", false],
   ] as const)("%s -> %s", (rol, esperado) => {
-    expect(puedeGestionarProductos(rol)).toBe(esperado);
+    expect(puedeGestionarUsuarios(rol)).toBe(esperado);
   });
 });

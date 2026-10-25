@@ -1,7 +1,7 @@
-import { puedeGestionarProductos } from "@/lib/permisos";
+import { puedeGestionarUsuarios } from "@/lib/permisos";
 import type { Rol } from "@/types/usuario";
 
-export type NombreIcono = "inicio" | "productos" | "stock";
+export type NombreIcono = "inicio" | "productos" | "stock" | "usuarios";
 
 export type OpcionNavegacion = {
   href: string;
@@ -13,10 +13,11 @@ export type OpcionNavegacion = {
 export function opcionesDeNavegacion(rol: Rol): OpcionNavegacion[] {
   return [
     { href: "/", etiqueta: "Inicio", icono: "inicio" as const },
-    ...(puedeGestionarProductos(rol)
-      ? [{ href: "/productos", etiqueta: "Productos", icono: "productos" as const }]
-      : []),
+    { href: "/productos", etiqueta: "Productos", icono: "productos" as const },
     { href: "/stock", etiqueta: "Stock", icono: "stock" as const },
+    ...(puedeGestionarUsuarios(rol)
+      ? [{ href: "/usuarios", etiqueta: "Usuarios", icono: "usuarios" as const }]
+      : []),
   ];
 }
 
