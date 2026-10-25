@@ -46,7 +46,7 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-El workflow `release.yml` no vuelve a compilar: le pone el número `1.2.0` a las imágenes que ya pasaron los tests para ese commit, y crea el *release* en GitHub con las notas generadas. Si el CI de `main` todavía está armando las imágenes, espera hasta 15 minutos. La etiqueta tiene que apuntar a un commit que esté en `main`.
+El workflow `release.yml` no vuelve a compilar: le pone el número `1.2.0` a las imágenes que ya pasaron los tests para ese commit, y crea el *release* en GitHub con las notas generadas. Si el CI de `main` todavía está armando las imágenes, espera hasta 15 minutos. La etiqueta tiene que apuntar a un commit que esté en `main`. Si falla, se puede volver a correr para la misma etiqueta sin crear otra: *Actions → Release → Run workflow* (rama `main`) e indicando la etiqueta, por ejemplo `v0.1.1`. El workflow le agrega la etiqueta al mismo manifiesto de la imagen (como `crane tag`) y falla si el resultado no es idéntico: no sirve `docker pull/tag/push`, porque según el Docker del equipo reescribe la imagen.
 
 Después, en la PC: `sudo ./prod.sh update 1.2.0`.
 
