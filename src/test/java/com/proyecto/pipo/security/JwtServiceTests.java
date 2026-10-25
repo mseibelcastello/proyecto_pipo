@@ -49,6 +49,27 @@ class JwtServiceTests {
 	}
 
 	@Test
+	void elTokenLlevaLaVersionDeSesionYSePuedeIdentificar() {
+		JwtService servicio = servicio(SECRETO, Duration.ofHours(1));
+		Usuario ana = new Usuario(1L, "ana", "hash", Rol.USUARIO, EstadoUsuario.ACTIVO);
+		ana.cerrarSesiones();
+		String token = servicio.crear(ana);
+
+		assertThat(JwtService.versionDe(servicio.decoder().decode(token))).isEqualTo(1);
+		assertThat(servicio.identificar(token)).contains(new JwtService.Identidad("ana", 1));
+	}
+
+	@Test
+	void identificarDevuelveVacioConUnTokenInvalidoOVencido() {
+		JwtService servicio = servicio(SECRETO, Duration.ofHours(1));
+		String ajeno = servicio(OTRO_SECRETO, Duration.ofHours(1)).crear(ANA);
+
+		assertThat(servicio.identificar("basura")).isEmpty();
+		assertThat(servicio.identificar(ajeno)).isEmpty();
+		assertThat(servicio.identificar(TokensDePrueba.vencido(SECRETO, "ana", "USUARIO"))).isEmpty();
+	}
+
+	@Test
 	void noGuardaLaContraseniaNiElHashEnElToken() {
 		JwtService servicio = servicio(SECRETO, Duration.ofHours(1));
 

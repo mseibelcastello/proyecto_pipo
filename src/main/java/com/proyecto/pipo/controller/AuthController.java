@@ -1,10 +1,6 @@
 package com.proyecto.pipo.controller;
 
-import java.time.Duration;
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,10 +19,11 @@ import com.proyecto.pipo.dto.RestablecerClaveRequest;
 import com.proyecto.pipo.dto.TokenRequest;
 import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
+import com.proyecto.pipo.security.CookieDeSesion;
 import com.proyecto.pipo.security.JwtService;
 import com.proyecto.pipo.service.AuthService;
 import com.proyecto.pipo.service.CuentaService;
-import com.proyecto.pipo.service.UsuarioService;
+import com.proyecto.pipo.service.RegistroService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -38,16 +35,10 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
 
 	private final AuthService authService;
-	private final UsuarioService usuarioService;
+	private final RegistroService registroService;
 	private final CuentaService cuentaService;
 	private final JwtService jwtService;
-
-	@Value("${pipo.jwt.cookie-name:pipo_token}")
-	private String nombreCookie;
-
-	// En producción debe ser true (la cookie solo viaja por HTTPS).
-	@Value("${pipo.jwt.cookie-secure:false}")
-	private boolean cookieSegura;
+	private final CookieDeSesion cookie;
 
 	@PostMapping("/login")
 	public ResponseEntity<UsuarioResponse> login(@Valid @RequestBody LoginRequest datos, HttpServletRequest request) {
@@ -55,7 +46,7 @@ public class AuthController {
 		// server.forward-headers-strategy en application.properties), no la del front.
 		AuthService.Sesion sesion = authService.login(datos, request.getRemoteAddr());
 		return ResponseEntity.ok()
-				.header(HttpHeaders.SET_COOKIE, cookie(sesion.token(), jwtService.duracion()).toString())
+				.header(HttpHeaders.SET_COOKIE, cookie.crear(sesion.token(), jwtService.duracion()).toString())
 				.body(sesion.usuario());
 	}
 
@@ -64,7 +55,7 @@ public class AuthController {
 	@PostMapping("/registro")
 	@ResponseStatus(HttpStatus.CREATED)
 	public UsuarioResponse registro(@Valid @RequestBody RegistroRequest datos) {
-		return usuarioService.registrar(datos);
+		return registroService.registrar(datos);
 	}
 
 	// El link del mail de verificación.
@@ -94,9 +85,13 @@ public class AuthController {
 	}
 
 	@PostMapping("/logout")
-	public ResponseEntity<Void> logout() {
+	public ResponseEntity<Void> logout(HttpServletRequest request) {
+		// La ruta es pública (el filtro no mira la cookie, para que cerrar sesión funcione aunque el token esté
+		// vencido), así que el token se lee acá. Si no es válido solo se borra la cookie.
+		cookie.leer(request).flatMap(jwtService::identificar)
+				.ifPresent(sesion -> authService.cerrarSesiones(sesion.username(), sesion.version()));
 		return ResponseEntity.noContent()
-				.header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
+				.header(HttpHeaders.SET_COOKIE, cookie.borrar().toString())
 				.build();
 	}
 
@@ -107,17 +102,6 @@ public class AuthController {
 			throw new CredencialesInvalidasException();
 		}
 		return authService.yo(jwt.getSubject());
-	}
-
-	// HttpOnly: el JavaScript no la lee. SameSite=Strict: el navegador no la manda desde otros sitios.
-	private ResponseCookie cookie(String valor, Duration duracion) {
-		return ResponseCookie.from(nombreCookie, valor)
-				.httpOnly(true)
-				.secure(cookieSegura)
-				.sameSite("Strict")
-				.path("/")
-				.maxAge(duracion)
-				.build();
 	}
 
 }

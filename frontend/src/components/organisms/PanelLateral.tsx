@@ -27,6 +27,7 @@ export default function PanelLateral({ etiqueta, titulo, subtitulo, onCerrar, ch
     if (!el) {
       return;
     }
+    // showModal() es lo que lo vuelve modal; el else es por entornos sin soporte (jsdom, en los tests).
     if (typeof el.showModal === "function") {
       if (!el.open) {
         el.showModal();

@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
@@ -34,9 +35,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
+import com.proyecto.pipo.model.TipoToken;
 import com.proyecto.pipo.model.Usuario;
 import com.proyecto.pipo.repository.UsuarioRepository;
 import com.proyecto.pipo.security.TokensDePrueba;
+import com.proyecto.pipo.service.TokenUsuarioService;
 
 import jakarta.servlet.http.Cookie;
 
@@ -66,6 +69,9 @@ class AuthControllerTests {
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
+
+	@Autowired
+	private TokenUsuarioService tokens;
 
 	// El bloqueo por intentos fallidos vive en memoria y se comparte entre tests: por eso los tests que
 	// fallan logins usan usuarios distintos, así uno no bloquea a otro.
@@ -312,6 +318,87 @@ class AuthControllerTests {
 		mockMvc.perform(post("/api/auth/logout").cookie(new Cookie(COOKIE, vencido)))
 				.andExpect(status().isNoContent())
 				.andExpect(cookie().maxAge(COOKIE, 0));
+	}
+
+	// --- Cierre de sesiones (versión de sesión) ---
+
+	@Test
+	void despuesDelLogoutElTokenAnteriorDa401() throws Exception {
+		Cookie sesion = sesionDe("ana");
+		mockMvc.perform(get("/api/auth/me").cookie(sesion)).andExpect(status().isOk());
+
+		mockMvc.perform(post("/api/auth/logout").cookie(sesion))
+				.andExpect(status().isNoContent())
+				.andExpect(cookie().maxAge(COOKIE, 0));
+
+		mockMvc.perform(get("/api/auth/me").cookie(sesion)).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void elLogoutCierraLasSesionesDeTodosLosDispositivosYUnLoginNuevoFunciona() throws Exception {
+		Cookie celular = sesionDe("ana");
+		Cookie compu = sesionDe("ana");
+
+		mockMvc.perform(post("/api/auth/logout").cookie(celular)).andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/auth/me").cookie(compu)).andExpect(status().isUnauthorized());
+		Cookie nueva = sesionDe("ana");
+		mockMvc.perform(get("/api/auth/me").cookie(nueva))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.username").value("ana"));
+	}
+
+	@Test
+	void unTokenViejoNoPuedeCerrarLaSesionVigente() throws Exception {
+		Cookie vieja = sesionDe("ana");
+		mockMvc.perform(post("/api/auth/logout").cookie(vieja)).andExpect(status().isNoContent());
+		Cookie vigente = sesionDe("ana");
+
+		mockMvc.perform(post("/api/auth/logout").cookie(vieja)).andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/auth/me").cookie(vigente)).andExpect(status().isOk());
+	}
+
+	@Test
+	void unTokenSinVersionDeSesionNoVale() throws Exception {
+		Instant ahora = Instant.now();
+		String sinVersion = TokensDePrueba.firmar(SECRETO, "pipo", "ana", "USUARIO", ahora, ahora.plusSeconds(3600));
+
+		mockMvc.perform(get("/api/auth/me").cookie(new Cookie(COOKIE, sinVersion)))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void restablecerLaClaveCierraLasSesionesAbiertas() throws Exception {
+		Cookie sesion = sesionDe("ana");
+		String codigo = tokens.crear(repository.findByUsername("ana").orElseThrow(), TipoToken.RECUPERACION);
+
+		mockMvc.perform(post("/api/auth/restablecer-clave")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"token\":\"" + codigo + "\",\"password\":\"clave-nueva-123\"}"))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/auth/me").cookie(sesion)).andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"username\":\"ana\",\"password\":\"clave-nueva-123\"}"))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void cambiarElRolDeAlguienCierraSusSesiones() throws Exception {
+		crearUsuario("jefa", Rol.ADMIN);
+		Cookie admin = sesionDe("jefa");
+		Cookie sesionDeAna = sesionDe("ana");
+		Long idDeAna = repository.findByUsername("ana").orElseThrow().getId();
+
+		mockMvc.perform(put("/api/usuarios/" + idDeAna + "/rol").cookie(admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"rol\":\"ADMIN\"}"))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/auth/me").cookie(sesionDeAna)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/auth/me").cookie(admin)).andExpect(status().isOk());
 	}
 
 	@Test

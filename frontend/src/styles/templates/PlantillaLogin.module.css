@@ -11,7 +11,7 @@
   border: 1px solid var(--linea);
   border-radius: calc(var(--radio-tarjeta) + 6px);
   background: var(--hoja);
-  box-shadow: 0 8px 28px rgb(33 28 25 / 8%);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 /* El contenido ocupa el espacio que dejan la cabecera y el pie. */

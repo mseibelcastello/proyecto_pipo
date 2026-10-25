@@ -24,10 +24,8 @@ describe("proxy: CSP", () => {
 
   it("le pasa a Next el nonce y la política en el pedido, que es de donde los toma para sus scripts", () => {
     const respuesta = proxy(pedido("/login"));
-    const nonce = /'nonce-([^']+)'/.exec(csp(respuesta))?.[1];
 
-    // NextResponse.next({ request: { headers } }) publica las cabeceras del pedido modificado así:
-    expect(respuesta.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
+    // Next toma el nonce de la cabecera Content-Security-Policy del pedido; NextResponse.next la publica así:
     expect(respuesta.headers.get("x-middleware-request-content-security-policy")).toBe(csp(respuesta));
   });
 });

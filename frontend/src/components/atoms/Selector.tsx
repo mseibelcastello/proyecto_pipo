@@ -1,11 +1,11 @@
 import type { SelectHTMLAttributes } from "react";
 import styles from "@/styles/atoms/Control.module.css";
 
-type Opcion<T extends string> = { valor: T; etiqueta: string };
+export type OpcionSelector<T extends string> = { valor: T; etiqueta: string };
 
 type Props<T extends string> = Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & {
   valor: T;
-  opciones: Opcion<T>[];
+  opciones: OpcionSelector<T>[];
   onCambio: (valor: T) => void;
   invalido?: boolean; // marca el campo con error
 };

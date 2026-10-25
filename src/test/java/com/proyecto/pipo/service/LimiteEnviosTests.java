@@ -32,4 +32,14 @@ class LimiteEnviosTests {
 		assertThat(limite.permitir("ana@ejemplo.com")).isTrue();
 	}
 
+	@Test
+	void liberarDevuelveLaCuotaDeUnEnvioQueNoSeHizo() {
+		LimiteEnvios limite = new LimiteEnvios(Duration.ofMinutes(1));
+		limite.permitir("ana@ejemplo.com");
+
+		limite.liberar("ana@ejemplo.com");
+
+		assertThat(limite.permitir("ana@ejemplo.com")).isTrue();
+	}
+
 }

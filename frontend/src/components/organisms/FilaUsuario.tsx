@@ -6,8 +6,15 @@ import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import Chip from "@/components/atoms/Chip";
 import Selector from "@/components/atoms/Selector";
+import ConfirmarAccion from "@/components/molecules/ConfirmarAccion";
 import { OPCIONES_ROL, ROLES } from "@/lib/tipos";
-import { aceptarUsuario, cambiarRolUsuario, eliminarUsuario, ErrorValidacion } from "@/services/api";
+import {
+  aceptarUsuario,
+  cambiarRolUsuario,
+  eliminarUsuario,
+  ErrorValidacion,
+  MENSAJE_OPERACION_FALLIDA,
+} from "@/services/api";
 import styles from "@/styles/organisms/FilaUsuario.module.css";
 import type { Rol, UsuarioAdmin } from "@/types/usuario";
 
@@ -42,7 +49,7 @@ export default function FilaUsuario({ usuario, esYo, vence }: Props) {
       setError(
         e instanceof ErrorValidacion
           ? (Object.values(e.errores)[0] ?? "No se pudo hacer el cambio")
-          : "No se pudo completar la operación. ¿Está corriendo el backend?",
+          : MENSAJE_OPERACION_FALLIDA,
       );
     } finally {
       setOcupado(false);
@@ -94,15 +101,13 @@ export default function FilaUsuario({ usuario, esYo, vence }: Props) {
               {sinConfirmar ? "Descartar" : pendiente ? "Rechazar" : "Eliminar"}
             </Boton>
           ) : (
-            <span className={styles.confirmacion}>
-              <span>{sinConfirmar ? "¿Descartar?" : pendiente ? "¿Rechazar?" : "¿Eliminar?"}</span>
-              <Boton variante="peligro" chico disabled={ocupado} onClick={() => ejecutar(() => eliminarUsuario(usuario.id))}>
-                Sí
-              </Boton>
-              <Boton variante="secundario" chico disabled={ocupado} onClick={() => setConfirmando(false)}>
-                No
-              </Boton>
-            </span>
+            <ConfirmarAccion
+              pregunta={sinConfirmar ? "¿Descartar?" : pendiente ? "¿Rechazar?" : "¿Eliminar?"}
+              textoSi="Sí"
+              ocupado={ocupado}
+              onSi={() => ejecutar(() => eliminarUsuario(usuario.id))}
+              onNo={() => setConfirmando(false)}
+            />
           )}
         </div>
       )}

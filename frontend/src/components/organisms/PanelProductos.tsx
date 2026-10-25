@@ -4,10 +4,10 @@ import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import TextoVacio from "@/components/atoms/TextoVacio";
+import FilaProducto from "@/components/molecules/FilaProducto";
 import Tarjeta from "@/components/molecules/Tarjeta";
 import styles from "@/styles/organisms/PanelProductos.module.css";
 import type { Producto } from "@/types/producto";
-import FilaProducto from "./FilaProducto";
 import PanelDeProducto from "./PanelDeProducto";
 
 // Qué hay abierto en el panel lateral: un producto de la lista, o el formulario de uno nuevo.

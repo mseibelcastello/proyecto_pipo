@@ -38,6 +38,10 @@ async function comoJson<T>(respuesta: Response): Promise<T> {
   return respuesta.json();
 }
 
+// Mensajes para cuando ni siquiera se pudo hablar con el backend.
+export const MENSAJE_SIN_CONEXION = "No se pudo conectar con el servidor. ¿Está corriendo el backend?";
+export const MENSAJE_OPERACION_FALLIDA = "No se pudo completar la operación. ¿Está corriendo el backend?";
+
 // Error 400 del backend: un mensaje por cada campo inválido, por ejemplo { nombre: "..." }.
 export class ErrorValidacion extends Error {
   errores: Record<string, string>;
@@ -46,6 +50,13 @@ export class ErrorValidacion extends Error {
     super("Datos inválidos");
     this.errores = errores;
   }
+}
+
+// Para los formularios: los motivos del backend por campo, o un error general si ni siquiera se pudo llamar.
+export function erroresDe(error: unknown): Record<string, string> {
+  return error instanceof ErrorValidacion
+    ? error.errores
+    : { general: MENSAJE_SIN_CONEXION };
 }
 
 // El backend responde 400 con {campo: mensaje}. Si el cuerpo no tiene esa forma, se usa un mensaje general.

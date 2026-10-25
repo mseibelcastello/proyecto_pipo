@@ -6,12 +6,11 @@
   border-top: 1px solid var(--linea);
 }
 
-/* El recuadro tocable: nombre, tipo y precio. Celular: el nombre en su línea y debajo el tipo y el precio. */
+/* El recuadro tocable: el resumen del producto y, desde celulares grandes, una flecha. */
 .cabecera {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 6px 12px;
+  gap: 12px;
   width: 100%;
   min-height: 64px;
   padding: 14px 12px;
@@ -31,7 +30,7 @@
 
 .cabecera:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+  box-shadow: var(--anillo-foco);
 }
 
 /* El producto que está abierto en el panel. */
@@ -39,18 +38,8 @@
   background: var(--tomate-claro);
 }
 
-.nombre {
-  grid-column: 1 / -1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
-.precio {
-  font-weight: 700;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.cabecera > :first-child {
+  flex: 1;
 }
 
 .flecha {
@@ -67,14 +56,6 @@
 }
 
 @media (min-width: 480px) {
-  .cabecera {
-    grid-template-columns: 1fr auto auto auto;
-  }
-
-  .nombre {
-    grid-column: auto;
-  }
-
   .flecha {
     display: block;
   }

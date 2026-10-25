@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
+import ConfirmarAccion from "@/components/molecules/ConfirmarAccion";
 import ChipTipo from "@/components/molecules/ChipTipo";
 import { formatearPrecio } from "@/lib/formato";
 import { eliminarProducto } from "@/services/api";
@@ -73,17 +74,15 @@ export default function PanelDeProducto({ producto, onCerrar, onAviso }: Props) 
                     Eliminar producto
                   </Boton>
                 ) : (
-                  <>
-                    <p className={styles.pregunta}>¿Eliminar «{producto.nombre}» para siempre?</p>
-                    <div className={styles.dos}>
-                      <Boton variante="peligro" grande bloque disabled={eliminando} onClick={eliminar}>
-                        {eliminando ? "Eliminando..." : "Sí, eliminar"}
-                      </Boton>
-                      <Boton variante="secundario" grande bloque disabled={eliminando} onClick={() => setConfirmando(false)}>
-                        No, volver
-                      </Boton>
-                    </div>
-                  </>
+                  <ConfirmarAccion
+                    variante="apilada"
+                    pregunta={`¿Eliminar «${producto.nombre}» para siempre?`}
+                    textoSi={eliminando ? "Eliminando..." : "Sí, eliminar"}
+                    textoNo="No, volver"
+                    ocupado={eliminando}
+                    onSi={eliminar}
+                    onNo={() => setConfirmando(false)}
+                  />
                 )}
                 {error && (
                   <div className={styles.error}>

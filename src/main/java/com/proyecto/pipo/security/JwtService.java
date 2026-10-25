@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 import javax.crypto.spec.SecretKeySpec;
 
@@ -11,6 +12,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -35,6 +38,7 @@ public class JwtService {
 
 	static final String EMISOR = "pipo";
 	static final String CLAIM_ROL = "rol";
+	static final String CLAIM_VERSION = "ver";
 	private static final int LARGO_MINIMO_SECRETO = 32;
 
 	private final JwtEncoder encoder;
@@ -79,9 +83,29 @@ public class JwtService {
 				.issuedAt(ahora)
 				.expiresAt(ahora.plus(duracion))
 				.claim(CLAIM_ROL, usuario.getRol().name())
+				.claim(CLAIM_VERSION, usuario.getVersionSesion())
 				.build();
 		JwsHeader cabecera = JwsHeader.with(MacAlgorithm.HS256).build();
 		return encoder.encode(JwtEncoderParameters.from(cabecera, claims)).getTokenValue();
+	}
+
+	// La versión de sesión con la que se emitió el token; -1 si no trae (tokens anteriores a esta versión), que
+	// nunca coincide con la de la base.
+	public static int versionDe(Jwt jwt) {
+		return jwt.getClaims().get(CLAIM_VERSION) instanceof Number numero ? numero.intValue() : -1;
+	}
+
+	// Quién es y con qué versión de sesión, si el token es válido (firma, emisor y vencimiento); vacío si no.
+	public Optional<Identidad> identificar(String token) {
+		try {
+			Jwt jwt = decoder.decode(token);
+			return Optional.of(new Identidad(jwt.getSubject(), versionDe(jwt)));
+		} catch (JwtException e) {
+			return Optional.empty();
+		}
+	}
+
+	public record Identidad(String username, int version) {
 	}
 
 	public JwtDecoder decoder() {

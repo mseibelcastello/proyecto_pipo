@@ -132,12 +132,12 @@
 }
 
 .cerrar:hover {
-  background: rgb(33 28 25 / 8%);
+  background: var(--velo-tinta);
 }
 
 .cerrar:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgb(196 43 26 / 18%);
+  box-shadow: var(--anillo-foco);
 }
 
 /* El cuerpo se desplaza solo si no entra (celular con teclado abierto, por ejemplo). */

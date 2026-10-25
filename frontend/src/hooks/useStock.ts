@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { copiarStockDeAyer, ErrorValidacion, guardarStock } from "@/services/api";
+import { copiarStockDeAyer, ErrorValidacion, guardarStock, MENSAJE_OPERACION_FALLIDA } from "@/services/api";
 import type { StockItem } from "@/types/stock";
 
 export type MensajeStock = { variante: "ok" | "error"; texto: string };
@@ -26,7 +26,7 @@ export function useStock(inicial: StockItem[]) {
       const motivo = error instanceof ErrorValidacion ? Object.values(error.errores)[0] : null;
       setMensaje({
         variante: "error",
-        texto: motivo ?? "No se pudo completar la operación. ¿Está corriendo el backend?",
+        texto: motivo ?? MENSAJE_OPERACION_FALLIDA,
       });
       return false;
     } finally {

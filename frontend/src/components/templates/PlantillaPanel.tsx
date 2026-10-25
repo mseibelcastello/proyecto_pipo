@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Cabecera from "@/components/organisms/Cabecera";
 import CabeceraConSesion from "@/components/organisms/CabeceraConSesion";
-import Pie from "@/components/organisms/Pie";
+import Pie from "@/components/molecules/Pie";
 import styles from "@/styles/templates/PlantillaPanel.module.css";
 
 // Estructura de las pantallas con sesión: una tarjeta grande con la cabecera (menú y botón de

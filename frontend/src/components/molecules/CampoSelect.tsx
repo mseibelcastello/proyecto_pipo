@@ -1,15 +1,13 @@
 import Etiqueta from "@/components/atoms/Etiqueta";
-import Selector from "@/components/atoms/Selector";
+import Selector, { type OpcionSelector } from "@/components/atoms/Selector";
 import TextoError from "@/components/atoms/TextoError";
 import styles from "@/styles/molecules/Campo.module.css";
-
-type Opcion<T extends string> = { valor: T; etiqueta: string };
 
 type Props<T extends string> = {
   id: string;
   etiqueta: string;
   valor: T;
-  opciones: Opcion<T>[];
+  opciones: OpcionSelector<T>[];
   onCambio: (valor: T) => void;
   error?: string;
 };

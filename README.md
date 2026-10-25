@@ -137,6 +137,7 @@ Las variables se definen en el `.env` (no se versiona; el modelo es `.env.exampl
 | `spring.jpa.show-sql` | `false` | El SQL se ve por el logger en el perfil `dev` |
 | `pipo.jwt.expiration` | `8h` | Duración de la sesión |
 | `pipo.jwt.cookie-name` / `cookie-secure` | `pipo_token` / `false` (`true` en `prod`) | Cookie de la sesión |
+| `pipo.mail.cola-maxima` | `100` | Mails que pueden esperar en la cola de envío en segundo plano; si se llena, el registro responde `503` |
 | `server.forward-headers-strategy` | `native` | Cómo se lee la IP real detrás de un proxy (ver límites de login) |
 | `server.error.*` | nunca | Nunca se muestran stacktraces ni mensajes internos al cliente |
 
@@ -144,62 +145,37 @@ Las variables se definen en el `.env` (no se versiona; el modelo es `.env.exampl
 
 ```
 proyecto_pipo/
-├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
-│   └── src/
-│       ├── app/                            # Páginas (rutas): / (panel), /productos (la lista de productos; cada uno abre un panel lateral para editarlo o eliminarlo), /stock, /usuarios (solo ADMIN), /login, /registro, /recuperar, /verificar y /restablecer
-│       ├── components/
-│       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
-│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña), Icono, EnlaceNavegacion
-│       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
-│       │   │                               #   ChipTipo, MenuHamburguesa, Opcion, Contador, FilaStock, PasosCuenta (los tres pasos para tener una cuenta), TarjetaStock, ControlCantidad
-│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion (celular) y EnlacesNavegacion (desde 768px), BotonSesion,
-│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, PanelProductos (la lista), FilaProducto (el recuadro tocable), PanelDeProducto y PanelDeStock (los paneles laterales, sobre PanelLateral), TableroStock,
-│       │   │                               #   StockDelDia, Dashboard, UltimosProductos
-│       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
-│       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
-│       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
-│       ├── hooks/                          # useStock (las cantidades de stock que se editan en pantalla)
-│       ├── lib/                            # formato.ts (precios y fechas), tipos.ts (etiquetas), resumen.ts (cifras del panel), permisos.ts (qué ve cada rol), navegacion.ts (opciones del menú)
-│       ├── services/                       # api.ts (cambios, desde el navegador: /api/..., reenviado al backend) y servidor.ts (lecturas, desde el servidor de Next)
-│       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
-├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
-├── dev.sh                                  # Levanta backend y front juntos (desarrollo)
+├── src/main/java/com/proyecto/pipo/       # Backend (MVC: modelo, servicios, controladores)
+│   ├── controller/    Ping, Auth, Producto, Stock y Usuario (/api/**) y ManejadorErrores (errores -> JSON)
+│   ├── service/       Auth, LimitadorDeLogin, Cuenta, Registro, UsuarioAdmin, Producto, Stock, TokenUsuario, LimiteEnvios, VentanaDeFallos
+│   ├── repository/    Producto, StockDiario, Usuario, TokenUsuario (Spring Data JPA)
+│   ├── model/         Producto, StockDiario, Usuario, TokenUsuario y los enums TipoProducto, Rol, EstadoUsuario, TipoToken
+│   ├── dto/           Lo que entra y sale de la API (validaciones en los *Request)
+│   ├── exception/     Excepciones de negocio (cada una se traduce a un estado HTTP en ManejadorErrores)
+│   ├── security/      SecurityConfig (cadena de filtros, roles), CookieDeSesion y JwtService
+│   ├── mail/          Correo (SMTP, al log en dev, o sin configurar), NotificadorCuenta (arma los mails) y SegundoPlano (cola acotada de envíos)
+│   └── config/        CorsConfig, DatosIniciales (productos de ejemplo en dev), UsuariosIniciales (primer admin)
+├── src/main/resources/
+│   ├── application.properties, application-dev.properties, application-prod.properties
+│   └── db/migration/  V1 (esquema inicial), V2 (usuarios con estado y dos roles), V3 (mail y links de usuario), V4 (versión de sesión)
+├── src/test/          Tests del backend (espejo de main) y config/application.properties del perfil test
+├── frontend/          Front en Next.js (ver abajo)
+│   ├── src/app/       Páginas: / (panel), /productos, /stock, /usuarios, /login, /registro, /recuperar, /verificar, /restablecer
+│   ├── src/components/  Atomic Design: atoms, molecules, organisms, templates
+│   ├── src/styles/    globals.css + un .module.css por componente (mismas carpetas que components/)
+│   ├── src/hooks/     useStock
+│   ├── src/lib/       formato, tipos, resumen, permisos, navegacion, stock, csp
+│   ├── src/services/  api.ts (cambios, desde el navegador) y servidor.ts (lecturas, desde el servidor de Next)
+│   ├── src/types/     Tipos de TypeScript (producto, stock, usuario)
+│   ├── src/proxy.ts   Sesión (redirige al login) y Content-Security-Policy
+│   └── next.config.ts Rewrites a la API, redirects, cabeceras de seguridad
+├── Dockerfile, frontend/Dockerfile, docker-compose.yml, .dockerignore   # Imágenes y arranque conjunto
+├── .github/workflows/ci.yml                # Tests e imágenes en GitHub Actions
+├── dev.sh                                  # Levanta backend y front juntos
 ├── prod.sh                                 # Producción: start, stop, restart, status, update y backup (ver "Producción")
-├── Dockerfile, docker-compose.yml          # Imagen del backend y stack de producción (backend + front); el front tiene su propio frontend/Dockerfile
-├── .github/workflows/ci.yml                # CI: tests en cada PR; en main arma las imágenes y las sube a ghcr.io
-├── mvnw, mvnw.cmd                          # Scripts del Maven Wrapper (Linux/macOS y Windows)
-├── pom.xml                                 # Configuración de Maven y dependencias
-└── src/
-    ├── main/
-    │   ├── java/com/proyecto/pipo/
-    │   │   ├── PipoApplication.java        # Clase principal (@SpringBootApplication)
-    │   │   ├── controller/                 # C: endpoints REST (/api/**)
-    │   │   │   ├── PingController.java     # GET /api/ping -> {"status":"ok"}
-    │   │   │   ├── ProductoController.java # GET y POST /api/productos
-    │   │   │   ├── UsuarioController.java  # /api/usuarios (solo ADMIN): aceptar, cambiar rol, eliminar
-    │   │   │   └── ManejadorErrores.java   # Errores de validación -> JSON {campo: mensaje}
-    │   │   ├── service/
-    │   │   │   └── ProductoService.java    # Lógica de negocio de productos
-    │   │   ├── dto/
-    │   │   │   ├── ProductoRequest.java    # Entrada del alta, con validaciones
-    │   │   │   └── ProductoResponse.java   # Salida: qué campos expone la API
-    │   │   ├── repository/
-    │   │   │   └── ProductoRepository.java # Acceso a la base (Spring Data JPA)
-    │   │   ├── model/                      # M: entidades
-    │   │   │   ├── Producto.java           # id, nombre, precio, tipo (con Lombok)
-    │   │   │   └── TipoProducto.java       # PIZZA | EMPANADA
-    │   │   └── config/
-    │   │       ├── CorsConfig.java         # CORS para el front
-    │   │       └── DatosIniciales.java     # Carga 4 productos de ejemplo si la tabla está vacía
-    │   └── resources/
-    │       └── application.properties      # Configuración de la aplicación
-    └── test/
-        └── java/com/proyecto/pipo/
-            ├── PipoApplicationTests.java   # Test de carga del contexto
-            └── controller/
-                ├── PingControllerTests.java
-                ├── ProductoControllerTests.java
-                └── StockControllerTests.java
+├── .env.example                            # Modelo del .env
+├── mvnw, mvnw.cmd, .mvn/                   # Maven Wrapper
+└── pom.xml
 ```
 
 **Arquitectura (MVC).** El *modelo* son las entidades JPA, los repositorios y los servicios (la lógica de negocio); el *controlador* es la API REST bajo `/api` que devuelve JSON; la *vista* es el front, una aplicación aparte que consume esa API. El navegador nunca habla con el backend directo: llama a `/api/...` en el propio Next, que lo reenvía al backend (`rewrites` en `next.config.ts`).
@@ -214,7 +190,7 @@ SQLite, archivo `data/database.db` (local, fuera de git: `.gitignore` excluye `d
 |-------|----------------------|
 | `producto` | `id`, `nombre` (≤100), `precio` (numeric 12,2), `tipo` (`PIZZA` o `EMPANADA`) |
 | `stock_diario` | `id`, `producto_id` → `producto`, `fecha`, `cantidad_inicial`, `cantidad_disponible`; único por `(producto_id, fecha)` |
-| `usuario` | `id`, `username` (único, ≤50), `email` (único, opcional para los anteriores a V3), `password_hash` (BCrypt), `rol` (`ADMIN` o `USUARIO`), `estado` (`SIN_VERIFICAR`, `PENDIENTE` o `ACTIVO`) |
+| `usuario` | `id`, `username` (único, ≤50), `email` (único, opcional para los anteriores a V3), `password_hash` (BCrypt), `version_sesion` (V4, ver Sesión), `rol` (`ADMIN` o `USUARIO`), `estado` (`SIN_VERIFICAR`, `PENDIENTE` o `ACTIVO`) |
 | `token_usuario` | `id`, `usuario_id` → `usuario`, `tipo` (`VERIFICACION` o `RECUPERACION`), `hash` (SHA-256 del código; único), `vence_en` (milisegundos desde 1970) |
 
 SQLite impone `NOT NULL` y los `CHECK`, pero **no** la longitud del `varchar` ni los decimales: esos límites los garantizan los `*Request` de la API.
@@ -276,18 +252,18 @@ Ver [Cuentas, roles y seguridad](#cuentas-roles-y-seguridad): `POST /api/auth/{l
 
 ### Sesión
 
-El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Dura 8 horas. En `prod` la cookie es `Secure` (solo viaja por HTTPS). La API no guarda sesión en el servidor.
+El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Dura 8 horas. En `prod` la cookie es `Secure` (solo viaja por HTTPS). La API no guarda sesión en el servidor, pero el token lleva una **versión de sesión** (`ver`) que se compara con la columna `usuario.version_sesion` en cada petición: si no coincide, `401`. Subir la versión cierra todas las sesiones abiertas de esa persona, y se sube al hacer logout, al restablecer la contraseña y al cambiarle el rol. Un token sin versión (de antes de V4) no vale.
 
 | Endpoint | Descripción |
 |----------|-------------|
 | `POST /api/auth/login` | Recibe `{username, password}`, responde `{username, rol}` y crea la cookie. Ver límites de intentos |
-| `POST /api/auth/logout` | Borra la cookie (no exige sesión: con una vencida también hay que poder salir) |
+| `POST /api/auth/logout` | Borra la cookie y, si el token es válido y de la sesión vigente, cierra las sesiones de ese usuario en todos los dispositivos. No exige sesión: con un token vencido o inválido solo borra la cookie |
 | `GET /api/auth/me` | El usuario logueado, con el rol que tiene en la base ahora |
-| `POST /api/auth/registro` | Pública. `{username, email, password}` (usuario de 3 a 50 caracteres con letras, números, `.`, `-` o `_`; mail válido; contraseña de 8 a 72). Crea una cuenta `SIN_VERIFICAR` con rol USUARIO (`201`) y manda el mail de confirmación; si no se puede mandar, no queda nada guardado (`503`). `409` si el usuario o el mail ya existen; `429` si hay demasiadas solicitudes sin responder o se pidió otro mail hace menos de 30 segundos |
+| `POST /api/auth/registro` | Pública. `{username, email, password}` (usuario de 3 a 50 caracteres con letras, números, `.`, `-` o `_`; mail válido; contraseña de 8 a 72). Crea una cuenta `SIN_VERIFICAR` con rol USUARIO (`201`) y manda el mail de confirmación en segundo plano; si la cola de mails está llena no queda nada guardado (`503`), y si el SMTP falla después la cuenta se descarta sin avisar en la respuesta. `409` si el usuario o el mail ya existen; `429` si hay demasiadas solicitudes sin responder o se pidió otro mail hace menos de 30 segundos |
 | `POST /api/auth/verificar-mail` | Pública. `{token}` del link del mail: la cuenta pasa a `PENDIENTE` |
 | `POST /api/auth/olvide-clave` | Pública. `{email}`: si hay una cuenta confirmada con ese mail, manda un link para elegir otra contraseña. Responde siempre `202` |
 | `POST /api/auth/olvide-usuario` | Pública. `{email}`: manda el nombre de usuario. Responde siempre `202` |
-| `POST /api/auth/restablecer-clave` | Pública. `{token, password}`: cambia la contraseña y gasta el link y cualquier otro pendiente |
+| `POST /api/auth/restablecer-clave` | Pública. `{token, password}`: cambia la contraseña, gasta el link y cualquier otro pendiente y cierra las sesiones abiertas |
 
 ### Roles y estados
 
@@ -319,7 +295,8 @@ Todo `/api/usuarios` responde `403` a quien no es ADMIN.
 - Los links llevan un código al azar de un solo uso; en la base solo queda su hash (SHA-256), así que con la base a la vista no se puede armar un link válido.
 - **Duración:** el de confirmar el mail, 24 horas; el de cambiar la contraseña, 1 hora. Generar uno nuevo anula el anterior.
 - Un mismo mail recibe como máximo un mail cada 30 segundos (`PIPO_MAIL_ESPERA`).
-- Los pedidos de recuperación responden igual exista o no el mail y se envían en segundo plano, para que no se pueda averiguar qué mails están registrados ni por la respuesta ni por lo que tarda.
+- Todos los mails salen en segundo plano por una cola acotada (`pipo.mail.cola-maxima`, 100): un SMTP caído no cuelga la petición. Los pedidos de recuperación responden igual exista o no el mail (si la cola está llena se descartan con un log), para que no se pueda averiguar qué mails están registrados ni por la respuesta ni por lo que tarda. El registro, en cambio, responde `503` si la cola está llena. La espera entre mails solo se gasta cuando el envío entró en la cola.
+- Los links se gastan con un `DELETE` atómico (se mira cuántas filas borró), así que dos pedidos simultáneos con el mismo link no lo usan los dos.
 - Quien nunca confirmó el mail puede volver a registrarse con el mismo usuario; las cuentas sin confirmar cuyo link venció se borran la próxima vez que alguien se registra. Hay un tope de 50 solicitudes pendientes y 200 sin confirmar.
 - Los usuarios anteriores a pedir el mail (y el admin, si no define `PIPO_ADMIN_EMAIL`) no tienen mail y, por ahora, no pueden recuperar la cuenta por esta vía.
 - Para que no caigan en spam: usar un dominio con `https` en `PIPO_APP_URL` (los dominios `*.ts.net` y los links `http` o `localhost` tienen mala reputación), pedirles a los destinatarios que marquen el primer mail como «No es spam», y verificar en Gmail («Mostrar original») que SPF y DKIM digan PASS.
@@ -412,7 +389,7 @@ cd frontend && npm test      # front (Vitest)
 cd frontend && npm run lint
 ```
 
-**Backend.** Validaciones (`*RequestTests`), lógica de servicios con repositorios simulados y sin levantar Spring (`*ServiceTests`), restricciones de las tablas y repositorios con `@DataJpaTest`, y tests de integración con `MockMvc`. Los que prueban seguridad (`AuthControllerTests`, `UsuarioControllerTests`, `LimiteDeLoginControllerTests`) usan el perfil `seguridad` —con la cadena de filtros, la cookie y el JWT reales— y cada uno su propia base (`target/test-*.db`); `CorreoEspia` reemplaza al envío de mails para leer los links. `MigracionUsuariosTests` prueba las migraciones V2 y V3 con datos viejos. Los tests usan su propia base (`target/test.db`, definida en `src/test/resources/config/application.properties`) para no tocar `data/database.db`.
+**Backend.** Validaciones (`*RequestTests`), lógica de servicios con repositorios simulados y sin levantar Spring (`*ServiceTests`), restricciones de las tablas y repositorios con `@DataJpaTest`, y tests de integración con `MockMvc`. Los que prueban seguridad (`AuthControllerTests`, `UsuarioControllerTests`, `LimiteDeLoginControllerTests`) usan el perfil `seguridad` —con la cadena de filtros, la cookie y el JWT reales— y cada uno su propia base (`target/test-*.db`); `CorreoEspia` reemplaza al envío de mails para leer los links. `MigracionUsuariosTests` prueba las migraciones V2, V3 y V4 con datos viejos. Los tests usan su propia base (`target/test.db`, definida en `src/test/resources/config/application.properties`) para no tocar `data/database.db`.
 
 **Front.** Un `*.test.ts(x)` junto a cada archivo: lógica pura (`lib/`), las llamadas de `services/api.ts` con `fetch` simulado, los hooks y los componentes con interacción (paneles de producto y stock, formularios de cuenta, lista de usuarios), y `proxy.ts` (nonce distinto por pedido, redirecciones, CSP).
 
@@ -428,7 +405,8 @@ cd frontend && npm run lint
 - **Control de versiones.** Rama principal: `main`. `.gitignore` excluye `target/`, `data/`, `*.db`, `.env*` (salvo `.env.example`), `logs/` y los archivos de IDEs. `.gitattributes` normaliza los finales de línea de los scripts del wrapper.
 - **Bloqueo por usuario.** Bloquea a la cuenta, no a quien ataca: alguien que sepa un nombre de usuario puede dejarlo 15 minutos sin poder entrar con 5 intentos fallidos. Es el costo de este tipo de bloqueo.
 - **Sin recuperación para cuentas sin mail.** Los usuarios anteriores al mail (y el admin sin `PIPO_ADMIN_EMAIL`) no pueden recuperar la contraseña por mail, y no hay pantalla para cambiar la contraseña estando logueado.
-- **Cambiar la contraseña no cierra sesiones.** Las sesiones abiertas siguen vivas hasta que vencen (8 horas), aunque la contraseña se cambie por recuperación.
+- **Cerrar sesión es por usuario, no por dispositivo.** El logout y el cambio de clave o de rol cierran todas las sesiones de esa persona, no solo la del dispositivo.
+- **Registro sin SMTP.** Como el mail sale en segundo plano, fuera de `dev` sin SMTP configurado el registro responde `201` aunque el mail no se pueda mandar (queda un aviso en el log y la cuenta se descarta).
 - **Rechazar equivale a eliminar.** No queda registro de las solicitudes rechazadas.
 - **Sin pedidos todavía.** El stock hoy solo se carga; las barras y los avisos de «queda poco» empiezan a moverse cuando exista la pantalla de pedidos (el backend ya descuenta con `StockService.descontar`).
 - **Tipos del front a mano.** `frontend/src/types/` se mantiene manualmente; una mejora posible es generarlos desde el backend (`springdoc-openapi` + `openapi-typescript`).

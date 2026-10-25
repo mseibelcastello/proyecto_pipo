@@ -27,16 +27,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.proyecto.pipo.dto.RegistroRequest;
-import com.proyecto.pipo.dto.UsuarioAdminResponse;
 import com.proyecto.pipo.dto.UsuarioResponse;
 import com.proyecto.pipo.exception.DemasiadasSolicitudesException;
 import com.proyecto.pipo.exception.DemasiadosEnviosException;
 import com.proyecto.pipo.exception.EmailExistenteException;
-import com.proyecto.pipo.exception.OperacionNoPermitidaException;
 import com.proyecto.pipo.exception.UsuarioExistenteException;
-import com.proyecto.pipo.exception.UsuarioNoEncontradoException;
 import com.proyecto.pipo.mail.Correo;
 import com.proyecto.pipo.mail.CorreoNoDisponibleException;
+import com.proyecto.pipo.mail.NotificadorCuenta;
+import com.proyecto.pipo.mail.SegundoPlano;
 import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
 import com.proyecto.pipo.model.TipoToken;
@@ -46,7 +45,7 @@ import com.proyecto.pipo.repository.TokenUsuarioRepository;
 import com.proyecto.pipo.repository.UsuarioRepository;
 
 @ExtendWith(MockitoExtension.class)
-class UsuarioServiceTests {
+class RegistroServiceTests {
 
 	@Mock
 	private UsuarioRepository repository;
@@ -62,7 +61,9 @@ class UsuarioServiceTests {
 
 	private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
 	private LimiteEnvios limite = new LimiteEnvios(Duration.ZERO);
-	private UsuarioService service;
+	// En el momento (asincrono = false) para poder comprobar el resultado.
+	private SegundoPlano segundoPlano = new SegundoPlano(false, 100);
+	private RegistroService service;
 
 	@BeforeEach
 	void preparar() {
@@ -70,8 +71,9 @@ class UsuarioServiceTests {
 	}
 
 	private void armarServicio() {
-		service = new UsuarioService(repository, tokensRepository, tokens, encoder, correo, limite,
-				mock(PlatformTransactionManager.class), "http://pipo.local/");
+		service = new RegistroService(repository, tokensRepository, tokens, encoder,
+				new NotificadorCuenta(correo, "http://pipo.local/"), limite, segundoPlano,
+				mock(PlatformTransactionManager.class));
 	}
 
 	private static RegistroRequest registro(String username, String email, String password) {
@@ -192,7 +194,7 @@ class UsuarioServiceTests {
 	@Test
 	void registrarSeFrenaSiYaHayDemasiadasSolicitudesPendientes() {
 		registroLibre();
-		when(repository.countByEstado(EstadoUsuario.PENDIENTE)).thenReturn((long) UsuarioService.MAX_PENDIENTES);
+		when(repository.countByEstado(EstadoUsuario.PENDIENTE)).thenReturn((long) RegistroService.MAX_PENDIENTES);
 
 		assertThatThrownBy(() -> service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1")))
 				.isInstanceOf(DemasiadasSolicitudesException.class);
@@ -203,25 +205,85 @@ class UsuarioServiceTests {
 	void registrarSeFrenaSiHayDemasiadasCuentasSinVerificar() {
 		registroLibre();
 		when(repository.countByEstado(EstadoUsuario.PENDIENTE)).thenReturn(0L);
-		when(repository.countByEstado(EstadoUsuario.SIN_VERIFICAR)).thenReturn((long) UsuarioService.MAX_SIN_VERIFICAR);
+		when(repository.countByEstado(EstadoUsuario.SIN_VERIFICAR)).thenReturn((long) RegistroService.MAX_SIN_VERIFICAR);
 
 		assertThatThrownBy(() -> service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1")))
 				.isInstanceOf(DemasiadasSolicitudesException.class);
 	}
 
 	@Test
-	void siNoSePuedeMandarElMailNoQuedaNadaGuardado() {
+	void siElMailFallaEnSegundoPlanoLaCuentaSeDescartaSinAvisarAlCliente() {
 		registroLibre();
 		Usuario creado = usuario(9, "ana", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR);
 		when(repository.saveAndFlush(any(Usuario.class))).thenReturn(creado);
+		when(repository.findById(9L)).thenReturn(Optional.of(creado));
 		when(tokens.crear(any(), any())).thenReturn("c");
 		doThrow(new CorreoNoDisponibleException("caído")).when(correo).enviar(any(), any(), any());
+
+		assertThat(service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1")).username()).isEqualTo("ana");
+
+		verify(tokensRepository).deleteByUsuarioId(9L);
+		verify(repository).delete(creado);
+	}
+
+	@Test
+	void siElMailFallaNoSeBorraUnaCuentaQueYaNoEstaSinVerificar() {
+		registroLibre();
+		Usuario creado = usuario(9, "ana", Rol.USUARIO, EstadoUsuario.PENDIENTE);
+		when(repository.saveAndFlush(any(Usuario.class))).thenReturn(creado);
+		when(repository.findById(9L)).thenReturn(Optional.of(creado));
+		when(tokens.crear(any(), any())).thenReturn("c");
+		doThrow(new CorreoNoDisponibleException("caído")).when(correo).enviar(any(), any(), any());
+
+		service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1"));
+
+		verify(repository, never()).delete(creado);
+	}
+
+	@Test
+	void conLaColaDeMailsLlenaRespondeMailNoDisponibleYNoQuedaNadaGuardado() {
+		limite = new LimiteEnvios(Duration.ofMinutes(1));
+		segundoPlano = mock(SegundoPlano.class);
+		when(segundoPlano.ejecutar(any())).thenReturn(false);
+		armarServicio();
+		registroLibre();
+		Usuario creado = usuario(9, "ana", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR);
+		when(repository.saveAndFlush(any(Usuario.class))).thenReturn(creado);
+		when(repository.findById(9L)).thenReturn(Optional.of(creado));
+		when(tokens.crear(any(), any())).thenReturn("c");
 
 		assertThatThrownBy(() -> service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1")))
 				.isInstanceOf(CorreoNoDisponibleException.class);
 
-		verify(tokensRepository).deleteByUsuarioId(9L);
 		verify(repository).delete(creado);
+		// La cuota no se gastó: puede volver a intentarlo enseguida.
+		assertThat(limite.permitir("ana@ejemplo.com")).isTrue();
+	}
+
+	@Test
+	void laCuotaDeMailSoloSeGastaSiElEnvioFueAceptado() {
+		limite = new LimiteEnvios(Duration.ofMinutes(1));
+		armarServicio();
+		registroLibre();
+		when(repository.saveAndFlush(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(tokens.crear(any(), any())).thenReturn("c");
+
+		service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1"));
+
+		assertThat(limite.permitir("ana@ejemplo.com")).isFalse();
+	}
+
+	@Test
+	void siElGuardadoFallaSeDevuelveLaCuotaDelMail() {
+		limite = new LimiteEnvios(Duration.ofMinutes(1));
+		armarServicio();
+		registroLibre();
+		when(repository.saveAndFlush(any(Usuario.class))).thenThrow(new DataIntegrityViolationException("unique"));
+
+		assertThatThrownBy(() -> service.registrar(registro("ana", "ana@ejemplo.com", "clave-segura-1")))
+				.isInstanceOf(UsuarioExistenteException.class);
+
+		assertThat(limite.permitir("ana@ejemplo.com")).isTrue();
 	}
 
 	@Test
@@ -250,131 +312,6 @@ class UsuarioServiceTests {
 
 		verify(repository).delete(abandonada);
 		verify(repository, never()).delete(confirmada);
-	}
-
-	// --- Listar ---
-
-	@Test
-	void listarPoneLasSolicitudesPrimeroLuegoLosMailsSinConfirmarYAlFinalLosActivos() {
-		when(repository.findAll()).thenReturn(List.of(
-				usuario(1, "zoe", Rol.ADMIN, EstadoUsuario.ACTIVO),
-				usuario(2, "beto", Rol.USUARIO, EstadoUsuario.ACTIVO),
-				usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE),
-				usuario(4, "sin-confirmar", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR)));
-
-		List<UsuarioAdminResponse> lista = service.listar();
-
-		assertThat(lista).extracting(UsuarioAdminResponse::username)
-				.containsExactly("nuevo", "sin-confirmar", "beto", "zoe");
-	}
-
-	@Test
-	void listarDiceCuandoVenceElLinkDeQuienNoConfirmoElMail() {
-		Usuario sinConfirmar = usuario(4, "sin-confirmar", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR);
-		Usuario pendiente = usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE);
-		when(repository.findAll()).thenReturn(List.of(sinConfirmar, pendiente));
-		when(tokensRepository.findByTipo(TipoToken.VERIFICACION)).thenReturn(List.of(
-				new TokenUsuario(1L, sinConfirmar, TipoToken.VERIFICACION, "h1", 123_456L),
-				new TokenUsuario(2L, pendiente, TipoToken.VERIFICACION, "h2", 999L)));
-
-		List<UsuarioAdminResponse> lista = service.listar();
-
-		assertThat(lista).extracting(UsuarioAdminResponse::venceEn).containsExactly(null, 123_456L);
-	}
-
-	@Test
-	void listarMuestraElMailDeCadaUsuario() {
-		when(repository.findAll()).thenReturn(List.of(
-				new Usuario(4L, "ana", "hash", "ana@ejemplo.com", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR)));
-
-		assertThat(service.listar().get(0).email()).isEqualTo("ana@ejemplo.com");
-	}
-
-	// --- Aceptar ---
-
-	@Test
-	void aceptarActivaLaCuentaYLeDaElRolElegido() {
-		Usuario pendiente = usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE);
-		when(repository.findById(3L)).thenReturn(Optional.of(pendiente));
-		when(repository.save(pendiente)).thenReturn(pendiente);
-
-		UsuarioAdminResponse respuesta = service.aceptar(3L, Rol.ADMIN);
-
-		assertThat(respuesta.estado()).isEqualTo(EstadoUsuario.ACTIVO);
-		assertThat(respuesta.rol()).isEqualTo(Rol.ADMIN);
-	}
-
-	@Test
-	void aceptarUnaCuentaQueNoConfirmoElMailEsUnError() {
-		when(repository.findById(4L)).thenReturn(Optional.of(usuario(4, "x", Rol.USUARIO, EstadoUsuario.SIN_VERIFICAR)));
-
-		assertThatThrownBy(() -> service.aceptar(4L, Rol.USUARIO))
-				.isInstanceOf(OperacionNoPermitidaException.class)
-				.hasMessageContaining("mail");
-	}
-
-	@Test
-	void aceptarUnaCuentaYaActivaEsUnError() {
-		when(repository.findById(2L)).thenReturn(Optional.of(usuario(2, "beto", Rol.USUARIO, EstadoUsuario.ACTIVO)));
-
-		assertThatThrownBy(() -> service.aceptar(2L, Rol.ADMIN)).isInstanceOf(OperacionNoPermitidaException.class);
-	}
-
-	@Test
-	void aceptarUnIdQueNoExisteEsUnError() {
-		when(repository.findById(99L)).thenReturn(Optional.empty());
-
-		assertThatThrownBy(() -> service.aceptar(99L, Rol.USUARIO)).isInstanceOf(UsuarioNoEncontradoException.class);
-	}
-
-	// --- Cambiar rol ---
-
-	@Test
-	void cambiarRolActualizaElRolDeOtroUsuario() {
-		Usuario beto = usuario(2, "beto", Rol.USUARIO, EstadoUsuario.ACTIVO);
-		when(repository.findById(2L)).thenReturn(Optional.of(beto));
-		when(repository.save(beto)).thenReturn(beto);
-
-		assertThat(service.cambiarRol(2L, Rol.ADMIN, "ana").rol()).isEqualTo(Rol.ADMIN);
-	}
-
-	@Test
-	void nadiePuedeCambiarSuPropioRol() {
-		when(repository.findById(1L)).thenReturn(Optional.of(usuario(1, "ana", Rol.ADMIN, EstadoUsuario.ACTIVO)));
-
-		assertThatThrownBy(() -> service.cambiarRol(1L, Rol.USUARIO, "ana"))
-				.isInstanceOf(OperacionNoPermitidaException.class)
-				.hasMessageContaining("propio rol");
-		verify(repository, never()).save(any());
-	}
-
-	@Test
-	void noSeCambiaElRolDeUnaSolicitudPendiente() {
-		when(repository.findById(3L)).thenReturn(Optional.of(usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE)));
-
-		assertThatThrownBy(() -> service.cambiarRol(3L, Rol.ADMIN, "ana"))
-				.isInstanceOf(OperacionNoPermitidaException.class);
-	}
-
-	// --- Eliminar ---
-
-	@Test
-	void eliminarBorraAOtroUsuarioYTambienRechazaSolicitudes() {
-		Usuario pendiente = usuario(3, "nuevo", Rol.USUARIO, EstadoUsuario.PENDIENTE);
-		when(repository.findById(3L)).thenReturn(Optional.of(pendiente));
-
-		service.eliminar(3L, "ana");
-
-		verify(tokensRepository).deleteByUsuarioId(3L);
-		verify(repository).delete(pendiente);
-	}
-
-	@Test
-	void nadiePuedeEliminarseASiMismo() {
-		when(repository.findById(1L)).thenReturn(Optional.of(usuario(1, "ana", Rol.ADMIN, EstadoUsuario.ACTIVO)));
-
-		assertThatThrownBy(() -> service.eliminar(1L, "ana")).isInstanceOf(OperacionNoPermitidaException.class);
-		verify(repository, never()).delete(any());
 	}
 
 }

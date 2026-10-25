@@ -126,4 +126,22 @@ class MigracionUsuariosTests {
 		}
 	}
 
+	@Test
+	void v4AgregaLaVersionDeSesionEnCeroALosUsuariosQueYaExistian() throws Exception {
+		String url = "jdbc:sqlite:" + Files.createFile(carpeta.resolve("version.db")).toAbsolutePath();
+		flyway(url, "3").migrate();
+		try (Connection conexion = DriverManager.getConnection(url); Statement sentencia = conexion.createStatement()) {
+			sentencia.execute("insert into usuario (username, password_hash, rol, estado) values ('a', 'h', 'ADMIN', 'ACTIVO')");
+		}
+
+		flyway(url, "4").migrate();
+
+		try (Connection conexion = DriverManager.getConnection(url);
+				Statement sentencia = conexion.createStatement();
+				ResultSet filas = sentencia.executeQuery("select version_sesion from usuario where username = 'a'")) {
+			assertThat(filas.next()).isTrue();
+			assertThat(filas.getInt(1)).isZero();
+		}
+	}
+
 }

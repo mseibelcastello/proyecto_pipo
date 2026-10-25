@@ -4,6 +4,7 @@ import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import TextoVacio from "@/components/atoms/TextoVacio";
+import ConfirmarAccion from "@/components/molecules/ConfirmarAccion";
 import Tarjeta from "@/components/molecules/Tarjeta";
 import TarjetaDato from "@/components/molecules/TarjetaDato";
 import TarjetaStock from "@/components/molecules/TarjetaStock";
@@ -11,6 +12,7 @@ import { useStock } from "@/hooks/useStock";
 import { totalDe } from "@/lib/stock";
 import styles from "@/styles/organisms/TableroStock.module.css";
 import type { TipoProducto } from "@/types/producto";
+import type { StockItem } from "@/types/stock";
 import PanelDeStock from "./PanelDeStock";
 
 const GRUPOS: { tipo: TipoProducto; titulo: string }[] = [
@@ -19,7 +21,7 @@ const GRUPOS: { tipo: TipoProducto; titulo: string }[] = [
 ];
 
 type Props = {
-  stock: Parameters<typeof useStock>[0];
+  stock: StockItem[];
   fecha: string; // el día del stock, ya formateado
 };
 
@@ -67,15 +69,14 @@ export default function TableroStock({ stock, fecha }: Props) {
       }
     >
       {confirmandoCopia && (
-        <div className={styles.confirmacion}>
-          <span>Esto reemplaza lo que cargaste hoy por lo del último día cargado.</span>
-          <Boton variante="peligro" chico disabled={ocupado} onClick={hacerCopia}>
-            Sí, copiar
-          </Boton>
-          <Boton variante="secundario" chico onClick={() => setConfirmandoCopia(false)}>
-            No
-          </Boton>
-        </div>
+        <ConfirmarAccion
+          variante="caja"
+          pregunta="Esto reemplaza lo que cargaste hoy por lo del último día cargado."
+          textoSi="Sí, copiar"
+          ocupado={ocupado}
+          onSi={hacerCopia}
+          onNo={() => setConfirmandoCopia(false)}
+        />
       )}
 
       {mensaje && !elegido && (

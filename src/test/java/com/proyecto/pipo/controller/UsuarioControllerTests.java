@@ -196,13 +196,13 @@ class UsuarioControllerTests {
 	}
 
 	@Test
-	void siNoSePuedeMandarElMailElRegistroFallaYNoQuedaNada() throws Exception {
+	void siElMailFallaEnSegundoPlanoLaCuentaSeDescartaYSePuedePedirDeNuevo() throws Exception {
 		correo.fallar = true;
 
+		// El envío va en segundo plano (en los tests, en el momento): el registro ya respondió bien.
 		mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
 				.content(registro("nuevo", "nuevo@ejemplo.com", CLAVE)))
-				.andExpect(status().isServiceUnavailable())
-				.andExpect(jsonPath("$.general").exists());
+				.andExpect(status().isCreated());
 
 		assertThat(repository.findByUsername("nuevo")).isEmpty();
 	}
@@ -523,7 +523,7 @@ class UsuarioControllerTests {
 	}
 
 	@Test
-	void elCambioDeRolValeEnElActoSinVolverAEntrar() throws Exception {
+	void elCambioDeRolCierraLaSesionYAlVolverAEntrarYaEsAdministrador() throws Exception {
 		Cookie ana = sesionDe("ana");
 		Cookie beto = sesionDe("beto");
 		mockMvc.perform(get("/api/usuarios").cookie(beto)).andExpect(status().isForbidden());
@@ -532,9 +532,11 @@ class UsuarioControllerTests {
 				.contentType(MediaType.APPLICATION_JSON).content(rol("ADMIN")))
 				.andExpect(status().isOk());
 
-		// Beto sigue con la misma cookie, pero ya es administrador.
-		mockMvc.perform(get("/api/usuarios").cookie(beto)).andExpect(status().isOk());
-		mockMvc.perform(get("/api/auth/me").cookie(beto)).andExpect(jsonPath("$.rol").value("ADMIN"));
+		// La cookie vieja ya no sirve; con una nueva, Beto es administrador.
+		mockMvc.perform(get("/api/usuarios").cookie(beto)).andExpect(status().isUnauthorized());
+		Cookie nueva = sesionDe("beto");
+		mockMvc.perform(get("/api/usuarios").cookie(nueva)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/auth/me").cookie(nueva)).andExpect(jsonPath("$.rol").value("ADMIN"));
 	}
 
 	@Test

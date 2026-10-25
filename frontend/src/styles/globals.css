@@ -24,6 +24,8 @@
   --tinta: #211c19;
   --tinta-suave: #6b625c;
   --linea: #e4e1d9;
+  --linea-fuerte: #cdc8bd; /* borde de campos y controles */
+  --anillo-foco: 0 0 0 3px rgb(196 43 26 / 18%); /* halo de los campos con foco */
 
   /* Medidas: el margen de la página y el espacio vertical crecen con la pantalla */
   --ancho-pagina: 1100px;
@@ -31,6 +33,10 @@
   --espacio-vertical: 20px;
   --radio: 12px;
   --radio-tarjeta: 18px; /* tarjeta grande y subtarjetas de cabecera y pie */
+  --radio-grande: 14px; /* menú desplegable y cuadros de cuenta */
+  --sombra-tarjeta: 0 8px 28px rgb(33 28 25 / 8%);
+  --sombra-subtarjeta: 0 2px 8px rgb(33 28 25 / 5%);
+  --velo-tinta: rgb(33 28 25 / 8%); /* fondo gris translúcido de chips y botones de cerrar */
 }
 
 @media (min-width: 768px) {

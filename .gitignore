@@ -51,9 +51,10 @@ Desktop.ini
 *.log
 logs/
 
-### Secretos y configuración local ###
+### Secretos y configuración local (el modelo versionado es .env.example) ###
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 application-local.properties
@@ -74,15 +75,6 @@ data/
 *.db
 *.sqlite
 *.sqlite3
-
-### Variables de entorno locales (contraseñas): NO se versionan. El modelo es .env.example ###
-.env
-.env.*
-!.env.example
-
-### Logs (perfil prod) ###
-logs/
-*.log
 
 ### Estado local de herramientas de IA ###
 .claude-flow/
