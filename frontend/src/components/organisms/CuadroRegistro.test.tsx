@@ -39,6 +39,7 @@ describe("CuadroRegistro", () => {
     expect(await screen.findByText(/Te mandamos un mail a/)).toBeTruthy();
     expect(screen.getByText("ana@ejemplo.com")).toBeTruthy();
     expect(screen.getByText(/que tiene que aceptarla/)).toBeTruthy();
+    expect(screen.getByText("Confirmás tu mail").closest("li")?.getAttribute("aria-current")).toBe("step");
     expect(screen.getByRole("link", { name: "Ir a iniciar sesión" })).toBeTruthy();
   });
 

@@ -26,8 +26,35 @@ describe("CuadroVerificar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar mi mail" }));
 
     await waitFor(() => expect(verificarMail).toHaveBeenCalledWith("abc"));
-    expect(await screen.findByText(/tu mail está confirmado/)).toBeTruthy();
+    expect(await screen.findByText("¡Mail confirmado!")).toBeTruthy();
+    expect(screen.getByText(/Tu solicitud ya está con un administrador/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ir a iniciar sesión" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Confirmar mi mail" })).toBeNull();
+  });
+
+  it("muestra en qué paso está: confirmar el mail, y después la espera del administrador", async () => {
+    vi.mocked(verificarMail).mockResolvedValue();
+    render(<CuadroVerificar token="abc" />);
+
+    expect(screen.getByText("Confirmás tu mail").closest("li")?.getAttribute("aria-current")).toBe("step");
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar mi mail" }));
+
+    await screen.findByText("¡Mail confirmado!");
+    expect(screen.getByText("Un administrador te acepta").closest("li")?.getAttribute("aria-current")).toBe("step");
+  });
+
+  it("antes de tocar el botón no ofrece volver a registrarse: eso confundía", () => {
+    render(<CuadroVerificar token="abc" />);
+
+    expect(screen.queryByRole("link", { name: "Volver a registrarme" })).toBeNull();
+  });
+
+  it("un link sin código avisa que está incompleto y no deja confirmar", () => {
+    render(<CuadroVerificar token="" />);
+
+    expect(screen.getByText(/Este link está incompleto/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Confirmar mi mail" })).toBeNull();
   });
 
   it("un link vencido muestra el motivo y ofrece pedir uno nuevo", async () => {
@@ -37,6 +64,6 @@ describe("CuadroVerificar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar mi mail" }));
 
     expect(await screen.findByText("El link no es válido o ya venció. Pedí uno nuevo")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Pedir un link nuevo" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Volver a registrarme" })).toBeTruthy();
   });
 });

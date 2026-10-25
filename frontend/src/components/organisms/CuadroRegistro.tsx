@@ -5,6 +5,7 @@ import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import FranjaCuadros from "@/components/atoms/FranjaCuadros";
 import CampoTexto from "@/components/molecules/CampoTexto";
+import PasosCuenta from "@/components/molecules/PasosCuenta";
 import { ErrorValidacion, registrar } from "@/services/api";
 import styles from "@/styles/organisms/CuadroLogin.module.css";
 
@@ -46,11 +47,12 @@ export default function CuadroRegistro() {
       <FranjaCuadros />
       <div className={styles.contenido}>
         <h2 id="titulo-registro" className={styles.titulo}>
-          Crear cuenta
+          {enviada ? "Revisá tu mail" : "Crear cuenta"}
         </h2>
 
         {enviada ? (
           <>
+            <PasosCuenta actual={2} />
             <div className={styles.separado}>
               <Aviso variante="ok">
                 Te mandamos un mail a <strong>{email}</strong>. Tocá el link para confirmarlo (revisá también el spam):

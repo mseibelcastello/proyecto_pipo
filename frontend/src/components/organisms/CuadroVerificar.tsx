@@ -4,6 +4,7 @@ import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
 import FranjaCuadros from "@/components/atoms/FranjaCuadros";
+import PasosCuenta from "@/components/molecules/PasosCuenta";
 import { ErrorValidacion, verificarMail } from "@/services/api";
 import styles from "@/styles/organisms/CuadroLogin.module.css";
 
@@ -29,42 +30,70 @@ export default function CuadroVerificar({ token }: { token: string }) {
     }
   }
 
+  const listo = estado === "listo";
+  // Sin código el link está cortado (por ejemplo, copiado a medias del mail).
+  const incompleto = token === "";
+
   return (
     <section className={styles.cuadro} aria-labelledby="titulo-verificar">
       <FranjaCuadros />
       <div className={styles.contenido}>
         <h2 id="titulo-verificar" className={styles.titulo}>
-          Confirmar mail
+          {listo ? "¡Mail confirmado!" : "Confirmá tu mail"}
         </h2>
 
-        {estado === "listo" ? (
+        {incompleto ? (
           <>
             <div className={styles.separado}>
-              <Aviso variante="ok">
-                Listo, tu mail está confirmado. Tu solicitud ya le llegó a un administrador: cuando la acepte vas a
-                poder entrar.
+              <Aviso variante="error">
+                Este link está incompleto. Abrilo desde el mail que te mandamos, tal como llegó.
               </Aviso>
             </div>
-            <Boton href="/login" bloque>
-              Ir a iniciar sesión
+            <Boton href="/registro" bloque>
+              Pedir una cuenta de nuevo
             </Boton>
           </>
         ) : (
           <>
-            <p className={styles.texto}>Tocá el botón para confirmar que este mail es tuyo.</p>
-            {error && (
-              <div className={styles.separado}>
-                <Aviso variante="error">{error}</Aviso>
-              </div>
+            <PasosCuenta actual={listo ? 3 : 2} />
+
+            {listo ? (
+              <>
+                <p className={styles.texto}>
+                  Tu solicitud ya está con un administrador. Cuando la acepte, vas a poder entrar con tu usuario y tu
+                  contraseña. Por ahora no hay nada más para hacer.
+                </p>
+                <Boton href="/login" variante="secundario" bloque>
+                  Ir a iniciar sesión
+                </Boton>
+              </>
+            ) : (
+              <>
+                <p className={styles.texto}>Tocá el botón para confirmar que este mail es tuyo.</p>
+
+                {error && (
+                  <div className={styles.separado}>
+                    <Aviso variante="error">{error}</Aviso>
+                  </div>
+                )}
+
+                <Boton bloque onClick={confirmar} disabled={estado === "enviando"}>
+                  {estado === "enviando" ? "Confirmando..." : "Confirmar mi mail"}
+                </Boton>
+
+                {error && (
+                  <>
+                    <p className={styles.pregunta}>
+                      ¿Ya lo habías confirmado? Entrá con tu usuario. ¿El link venció? Pedí la cuenta de nuevo con el
+                      mismo usuario y te mandamos otro mail.
+                    </p>
+                    <Boton href="/registro" variante="secundario" bloque>
+                      Volver a registrarme
+                    </Boton>
+                  </>
+                )}
+              </>
             )}
-            <Boton bloque onClick={confirmar} disabled={estado === "enviando"}>
-              {estado === "enviando" ? "Confirmando..." : "Confirmar mi mail"}
-            </Boton>
-            <div className={styles.alternativa}>
-              <Boton href="/registro" variante="secundario" bloque>
-                Pedir un link nuevo
-              </Boton>
-            </div>
           </>
         )}
       </div>

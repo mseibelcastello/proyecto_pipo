@@ -20,5 +20,5 @@ export function proxy(request: NextRequest) {
 
 // No corre sobre /api (lo reenvía next.config.ts al backend, que valida solo) ni sobre archivos estáticos.
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|icon.svg).*)"],
 };
