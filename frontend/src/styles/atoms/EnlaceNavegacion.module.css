@@ -1,0 +1,22 @@
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--tinta-suave);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.enlace:hover {
+  background: rgb(196 43 26 / 8%);
+  color: var(--tomate-hondo);
+}
+
+.activo {
+  background: var(--tomate-claro);
+  color: var(--tomate-hondo);
+  font-weight: 600;
+}

@@ -4,13 +4,14 @@ import LogoPipo from "@/components/atoms/LogoPipo";
 import styles from "@/styles/organisms/Cabecera.module.css";
 
 type Props = {
-  menu?: ReactNode; // a la izquierda, antes de la marca (el menú hamburguesa)
+  menu?: ReactNode; // a la izquierda, antes de la marca (el menú hamburguesa, en pantallas chicas)
+  enlaces?: ReactNode; // después de la marca (la barra de navegación, en pantallas grandes)
   children?: ReactNode; // a la derecha (lo de la sesión)
 };
 
 // Parte de arriba de todas las pantallas: una tarjeta centrada con el menú, la marca y la sesión,
 // y la franja de cuadros de mantel en el borde inferior.
-export default function Cabecera({ menu, children }: Props) {
+export default function Cabecera({ menu, enlaces, children }: Props) {
   return (
     <header className={styles.cabecera}>
       <div className={styles.contenido}>
@@ -24,6 +25,7 @@ export default function Cabecera({ menu, children }: Props) {
             </div>
           </div>
         </div>
+        {enlaces && <div className={styles.enlaces}>{enlaces}</div>}
         {children && <div className={styles.derecha}>{children}</div>}
       </div>
       {/* Solo la franja se recorta con las esquinas redondeadas: el menú desplegable tiene que poder salir de la tarjeta. */}

@@ -58,17 +58,17 @@ proyecto_pipo/
 │       ├── app/                            # Páginas (rutas): / (panel), /productos (opciones), /productos/lista, /productos/nuevo, /productos/editar y /productos/eliminar (con su /[id]), /stock y /login
 │       ├── components/
 │       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
-│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña)
+│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña), Icono, EnlaceNavegacion
 │       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
 │       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto, Opcion, Contador, FilaStock
-│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion, BotonSesion,
+│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion (celular) y EnlacesNavegacion (desde 768px), BotonSesion,
 │       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, OpcionesProductos, ListaProductos,
 │       │   │                               #   NuevoProducto, EditarProducto, EliminarProducto, StockDelDia, Dashboard, UltimosProductos
 │       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
 │       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
 │       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
 │       ├── hooks/                          # useStock (las cantidades de stock que se editan en pantalla)
-│       ├── lib/                            # formato.ts (precios y fechas), tipos.ts (etiquetas), resumen.ts (cifras del panel), permisos.ts (qué ve cada rol)
+│       ├── lib/                            # formato.ts (precios y fechas), tipos.ts (etiquetas), resumen.ts (cifras del panel), permisos.ts (qué ve cada rol), navegacion.ts (opciones del menú)
 │       ├── services/                       # api.ts (cambios, desde el navegador: /api/..., reenviado al backend) y servidor.ts (lecturas, desde el servidor de Next)
 │       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper

@@ -59,7 +59,8 @@ export default function MenuHamburguesa({ etiqueta = "Menú", lado = "izquierda"
       </button>
 
       {abierto && (
-        <div id={idPanel} className={`${styles.panel} ${styles[lado]}`}>
+        // Un toque en cualquier opción cierra el panel (también si es la pantalla en la que ya se está).
+        <div id={idPanel} className={`${styles.panel} ${styles[lado]}`} onClick={() => setAbierto(false)}>
           {children}
         </div>
       )}
