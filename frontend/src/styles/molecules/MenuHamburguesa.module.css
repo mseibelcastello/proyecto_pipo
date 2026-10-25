@@ -6,15 +6,18 @@
   position: absolute;
   top: calc(100% + 8px);
   z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   width: max-content;
-  min-width: 220px;
+  min-width: min(260px, calc(100vw - 4 * var(--margen-pagina)));
   /* Nunca más ancho que la pantalla, descontando los márgenes. */
   max-width: calc(100vw - 2 * var(--margen-pagina));
   padding: 8px;
   border: 1px solid var(--linea);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--papel);
-  box-shadow: 0 8px 24px rgb(33 28 25 / 10%);
+  box-shadow: 0 12px 32px rgb(33 28 25 / 18%);
 }
 
 /* El panel se alinea con el borde del botón del lado indicado. */

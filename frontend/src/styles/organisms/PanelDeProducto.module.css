@@ -1,0 +1,20 @@
+.eliminar {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--linea);
+}
+
+.pregunta {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.dos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.error {
+  margin-top: 12px;
+}

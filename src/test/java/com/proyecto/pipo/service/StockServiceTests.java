@@ -68,8 +68,8 @@ class StockServiceTests {
 		List<StockResponse> stock = service.obtenerDeHoy();
 
 		assertThat(stock).containsExactly(
-				new StockResponse(1L, "Muzzarella", TipoProducto.PIZZA, 20, 14),
-				new StockResponse(2L, "Carne", TipoProducto.EMPANADA, 0, 0));
+				new StockResponse(1L, "Muzzarella", TipoProducto.PIZZA, HOY, 20, 14),
+				new StockResponse(2L, "Carne", TipoProducto.EMPANADA, HOY, 0, 0));
 	}
 
 	@Test

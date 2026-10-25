@@ -11,6 +11,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
 import com.proyecto.pipo.model.Usuario;
 import com.proyecto.pipo.repository.UsuarioRepository;
@@ -18,8 +19,8 @@ import com.proyecto.pipo.service.AuthService;
 
 import lombok.extern.slf4j.Slf4j;
 
-// Crea el primer ADMIN si todavía no hay usuarios. No hay registro público: los demás
-// usuarios los crea un administrador.
+// Crea el primer ADMIN si todavía no hay usuarios. Los demás se registran desde el login y un
+// administrador los acepta.
 @Slf4j
 @Configuration
 @Profile("!test")
@@ -31,7 +32,8 @@ public class UsuariosIniciales {
 	CommandLineRunner crearAdminInicial(UsuarioRepository repository, PasswordEncoder passwordEncoder,
 			Environment entorno,
 			@Value("${pipo.admin.username:admin}") String username,
-			@Value("${pipo.admin.password:}") String password) {
+			@Value("${pipo.admin.password:}") String password,
+			@Value("${pipo.admin.email:}") String email) {
 		return args -> {
 			if (repository.count() > 0) {
 				return;
@@ -54,7 +56,9 @@ public class UsuariosIniciales {
 			}
 
 			String nombre = AuthService.normalizar(username);
-			repository.save(new Usuario(null, nombre, passwordEncoder.encode(contrasenia), Rol.ADMIN));
+			String mail = email.isBlank() ? null : AuthService.normalizar(email);
+			repository.save(new Usuario(null, nombre, passwordEncoder.encode(contrasenia), mail, Rol.ADMIN,
+					EstadoUsuario.ACTIVO));
 			if (generada) {
 				// Única vez que se muestra: en dev, para poder entrar la primera vez.
 				log.warn("Usuario inicial creado -> usuario: {}  contraseña: {}", nombre, contrasenia);

@@ -29,6 +29,8 @@ Aplicación base construida con Spring Boot (generada con Spring Initializr). Po
 - `hibernate-community-dialects`: aporta `SQLiteDialect`, que Hibernate no trae en su núcleo.
 - `spring-boot-starter-security`: Spring Security, protege la API (ver la sección Autenticación).
 - `spring-boot-starter-security-oauth2-resource-server`: firma y valida los JWT (Nimbus); el token viaja en una cookie.
+- `spring-boot-starter-flyway`: migraciones de la base (ver la sección Migraciones de la base).
+- `spring-boot-starter-mail`: envío de los mails de confirmación y de recuperación por SMTP (ver la sección Autenticación).
 - `lombok` (solo compilación): genera getters, setters y constructores con anotaciones (`@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor`). Requiere el `annotationProcessorPaths` configurado en `maven-compiler-plugin` (JDK 23+ no procesa anotaciones por defecto) y queda excluido del JAR final.
 
 Plugins de build:
@@ -54,21 +56,21 @@ Después de traer cambios con `git pull` o `git merge`, correr `npm install` en 
 proyecto_pipo/
 ├── frontend/                               # Front en Next.js (App Router, src/), organizado con Atomic Design
 │   └── src/
-│       ├── app/                            # Páginas (rutas): / (panel), /productos (opciones), /productos/lista, /productos/nuevo, /productos/editar y /productos/eliminar (con su /[id]), /stock y /login
+│       ├── app/                            # Páginas (rutas): / (panel), /productos (la lista de productos; cada uno abre un panel lateral para editarlo o eliminarlo), /stock, /usuarios (solo ADMIN), /login, /registro, /recuperar, /verificar y /restablecer
 │       ├── components/
 │       │   ├── atoms/                      # Piezas mínimas: Boton (también como enlace con href), LogoPipo, ItemMenu, Entrada,
-│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros
+│       │   │                               #   Selector, Etiqueta, TextoError, Aviso, BarraCarga, Chip, TextoVacio, FranjaCuadros, BotonVerClave (el ojito de la contraseña), Icono, EnlaceNavegacion
 │       │   ├── molecules/                  # Combinaciones de átomos: CampoTexto, CampoSelect, Tarjeta, TarjetaDato,
-│       │   │                               #   ChipTipo, MenuHamburguesa, FilaProducto, Opcion, Contador, FilaStock
-│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion, BotonSesion,
-│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, OpcionesProductos, ListaProductos,
-│       │   │                               #   NuevoProducto, EditarProducto, EliminarProducto, StockDelDia, Dashboard, UltimosProductos
+│       │   │                               #   ChipTipo, MenuHamburguesa, Opcion, Contador, FilaStock, PasosCuenta (los tres pasos para tener una cuenta), TarjetaStock, ControlCantidad
+│       │   ├── organisms/                  # Secciones completas: Cabecera (con la marca) y Pie, ambos como subtarjetas, MenuNavegacion (celular) y EnlacesNavegacion (desde 768px), BotonSesion,
+│       │   │                               #   CuadroLogin (con su formulario), FormularioProducto, PanelProductos (la lista), FilaProducto (el recuadro tocable), PanelDeProducto y PanelDeStock (los paneles laterales, sobre PanelLateral), TableroStock,
+│       │   │                               #   StockDelDia, Dashboard, UltimosProductos
 │       │   └── templates/                  # Estructura de cada pantalla: PlantillaPanel (con sesión), PlantillaLogin; cada una es una tarjeta grande con las subtarjetas adentro
 │       ├── styles/                         # Todo el CSS: globals.css + un .module.css por componente, en carpetas
 │       │                                   #   atoms/, molecules/, organisms/ y templates/ (igual que components/)
-│       ├── hooks/                          # useProductos (lista de productos) y useStock (stock de hoy)
-│       ├── lib/                            # formato.ts (precios), tipos.ts (etiquetas), resumen.ts (cifras del panel)
-│       ├── services/                       # Llamadas a la API (api.ts -> /api/..., reenviado al backend)
+│       ├── hooks/                          # useStock (las cantidades de stock que se editan en pantalla)
+│       ├── lib/                            # formato.ts (precios y fechas), tipos.ts (etiquetas), resumen.ts (cifras del panel), permisos.ts (qué ve cada rol), navegacion.ts (opciones del menú)
+│       ├── services/                       # api.ts (cambios, desde el navegador: /api/..., reenviado al backend) y servidor.ts (lecturas, desde el servidor de Next)
 │       └── types/                          # Tipos TypeScript (producto.ts, usuario.ts)
 ├── .mvn/wrapper/maven-wrapper.properties   # Versión de Maven usada por el wrapper
 ├── dev.sh                                  # Levanta backend y front juntos
@@ -81,6 +83,7 @@ proyecto_pipo/
     │   │   ├── controller/                 # C: endpoints REST (/api/**)
     │   │   │   ├── PingController.java     # GET /api/ping -> {"status":"ok"}
     │   │   │   ├── ProductoController.java # GET y POST /api/productos
+    │   │   │   ├── UsuarioController.java  # /api/usuarios (solo ADMIN): aceptar, cambiar rol, eliminar
     │   │   │   └── ManejadorErrores.java   # Errores de validación -> JSON {campo: mensaje}
     │   │   ├── service/
     │   │   │   └── ProductoService.java    # Lógica de negocio de productos
@@ -117,16 +120,46 @@ Archivo: `src/main/resources/application.properties`
 | Propiedad                 | Valor  | Descripción                  |
 |---------------------------|--------|------------------------------|
 | `spring.application.name` | `pipo` | Nombre de la aplicación      |
-| `pipo.cors.allowed-origins` | `http://localhost:3000,http://192.168.1.99:3000` | Origen(es) del front autorizados por CORS (Next.js), separados por coma |
+| `pipo.cors.allowed-origins` | `http://localhost:3000` | Origen(es) del front autorizados por CORS (Next.js), separados por coma |
 | `spring.datasource.url` | `jdbc:sqlite:data/database.db` | Archivo de la base (se crea solo en `data/`, relativo a donde se ejecuta la app) |
 | `spring.datasource.driver-class-name` | `org.sqlite.JDBC` | Driver de SQLite |
 | `spring.jpa.database-platform` | `SQLiteDialect` | Dialecto de Hibernate para SQLite |
-| `spring.jpa.hibernate.ddl-auto` | `update` | Hibernate crea/actualiza las tablas según las entidades (cómodo para aprender; en producción se usan migraciones) |
+| `spring.jpa.hibernate.ddl-auto` | `none` | Hibernate no toca el esquema: lo manejan las migraciones de Flyway |
+| `spring.flyway.baseline-on-migrate` | `true` | Una base que ya existía antes de Flyway se marca como versión 1 sin ejecutarla |
 | `spring.jpa.show-sql` | `true` | Muestra en consola el SQL que se ejecuta |
 
 No hay configurados aún puertos personalizados, perfiles ni variables de entorno; se usan los valores por defecto de Spring Boot.
 
 **Base de datos:** el archivo `data/database.db` es local y no se versiona (está en `.gitignore`). Para inspeccionarlo: `sqlite3 data/database.db` o DB Browser for SQLite. SQLite tiene poca concurrencia y soporta pocos `ALTER TABLE`; si el proyecto crece se puede migrar a PostgreSQL cambiando la configuración.
+
+## Migraciones de la base (Flyway)
+
+El esquema (tablas y columnas) **no lo crea Hibernate**: lo definen archivos SQL numerados en `src/main/resources/db/migration/` (`V1__esquema_inicial.sql`, `V2__...`, etc.).
+
+**Se aplican solas.** Cada vez que arranca el backend, Flyway mira la tabla `flyway_schema_history` de esa base y ejecuta, en orden, solo las migraciones que faltan. No hay ningún comando que correr. Una base nueva se arma completa; una que ya existía antes de Flyway se marca como V1 y no se toca.
+
+**Para cambiar la base** (agregar una columna, una tabla, etc.):
+
+1. Crear un archivo nuevo en `db/migration/` con el siguiente número: `V2__producto_agregar_descripcion.sql`. Dos guiones bajos después del número, y el resto con guiones bajos en vez de espacios.
+2. Escribir el SQL, por ejemplo `ALTER TABLE producto ADD COLUMN descripcion VARCHAR(200);`.
+3. Actualizar la entidad Java para que coincida (`Producto.java`).
+4. Arrancar la app: la migración se aplica a tu base local.
+5. Hacer commit del `.sql` y de la entidad juntos.
+
+**Reglas**
+
+- **Nunca editar una migración que ya se aplicó** (ni siquiera la `V1`). Flyway guarda un checksum y, si el archivo cambió, la app no arranca. Para corregir algo, crear la siguiente.
+- Si dos ramas crean la misma versión (dos `V2`), al hacer merge una se renumera.
+- Si una migración falla, la app no arranca y el log dice cuál. Se corrige el SQL (si falló antes de aplicarse) o se crea una nueva.
+- Antes de desplegar migraciones en producción, hacer una copia de `database.db`.
+- Los datos de ejemplo (`DatosIniciales`) no van en migraciones: se cargan por código solo en el perfil `dev`.
+
+**Detalles**
+
+- Los tests arman su base (`target/test.db`) con las mismas migraciones.
+- `ddl-auto` está en `none` y no en `validate` porque Hibernate valida mal contra SQLite (pide `BIGINT` y `AUTOINCREMENT` solo admite `INTEGER`).
+- Las bases creadas por Hibernate antes de Flyway no tienen la clave foránea ni el único `(producto_id, fecha)` de `stock_diario`; una base nueva sí. Si se quiere igualar, se hace con una migración.
+- Para probar una migración con datos reales: copiar la base de producción con `sqlite3 data/database.db ".backup copia.db"` (no con `cp` en caliente), usarla en local y nunca al revés.
 
 ## Arquitectura (MVC)
 
@@ -143,7 +176,7 @@ cp .env.example .env     # completar PIPO_ADMIN_PASSWORD (8 a 72 caracteres) y P
 ./dev.sh
 ```
 
-Abrir `http://localhost:3000`: sin sesión redirige a `/login`; con sesión abre el panel de inicio (`/`), y la gestión de productos está en `/productos`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`) y a `allowedDevOrigins` en `frontend/next.config.ts`.
+Abrir `http://localhost:3000`: sin sesión redirige a `/login`; con sesión abre el panel de inicio (`/`), y la gestión de productos está en `/productos`. Entrar con `PIPO_ADMIN_USER` y `PIPO_ADMIN_PASSWORD` del `.env`. El usuario se crea solo la primera vez que arranca el backend con la base vacía de usuarios; cambiar la contraseña en el `.env` después **no** modifica la de un usuario ya creado. El `.env` no se sube a git. Desde otro equipo de la red, agregar su dirección a `PIPO_CORS_ORIGINS` (por ejemplo `http://192.168.1.50:3000`); en desarrollo, Next también la tiene que permitir con `allowedDevOrigins` en `frontend/next.config.ts` (no viene configurada).
 
 ### Todo junto (backend + front)
 
@@ -185,7 +218,18 @@ npm install      # solo la primera vez
 npm run dev      # http://localhost:3000
 npm run build    # build de producción
 npm run lint
+npm test         # tests (Vitest)
 ```
+
+**Productos:** `/productos` es una sola pantalla con la lista de productos como recuadros (nombre, tipo y precio). Al tocar uno se abre desde la derecha un panel lateral con solo ese producto: sus datos para editar («Guardar cambios») y abajo «Eliminar producto», que pide confirmación. El botón «Agregar producto» abre el mismo panel vacío. El panel es un `<dialog>` modal: se cierra con la X, con Escape o tocando el fondo oscuro, y en el celular ocupa toda la pantalla. Un aviso cuenta lo último que se hizo. Esta pantalla no muestra nada del stock. Los links viejos (`/productos/lista`, `/nuevo`, `/editar`, `/eliminar`) redirigen a `/productos`.
+
+**Stock:** `/stock` es un tablero con una tarjeta por producto (pizzas y empanadas, agrupadas): el número grande es lo que queda hoy, con «quedan de N» y una barra que se vacía con las ventas. El color avisa de un vistazo: verde bien, amarillo queda poco (20 % o menos), rojo agotado, gris punteado sin cargar. Arriba, cuánto queda en total de pizzas y de empanadas. Sin nada cargado, la pantalla invita a «Copiar el de ayer» (con stock ya cargado, el botón pide confirmación porque reemplaza lo de hoy). Al tocar una tarjeta se abre el mismo panel lateral de Productos: un número grande que se escribe (teclado numérico del celular) o se arma con `−`/`+` y atajos (pizzas +1, +5, +10; empanadas +6, +12, +24, o sea media docena, docena y dos docenas), con «van a quedar N». «Guardar» guarda **solo ese producto**; «Guardar y seguir con …» guarda y pasa al próximo sin cerrar el panel, para cargar el día de corrido; «Marcar agotado» deja lo cargado igual a lo vendido. No se puede cargar menos de lo ya vendido. No hay un «guardar todo» ni cambios pendientes que perder.
+
+**Cómo se cargan los datos:** las pantallas son componentes de servidor. El servidor de Next pide los datos al backend (`services/servidor.ts`, reenviando la cookie de sesión) y el HTML llega ya con ellos; mientras tanto se ve la tarjeta con una barra de carga (`Suspense`). Para cambiar algo (guardar un producto, el stock, cerrar sesión) los componentes de cliente usan `services/api.ts` desde el navegador. Si el backend no responde, `app/error.tsx` muestra el aviso con un botón para reintentar.
+
+**Roles:** cualquier usuario ve el inicio, productos y stock; la pestaña y la pantalla de usuarios (`/usuarios`) son solo para ADMIN (`lib/permisos.ts`). El front las oculta y redirige, pero la barrera real es el backend (403 en `/api/usuarios`). Desde el login se llega a `/registro` (pedir una cuenta) y a `/recuperar` (cambiar la contraseña o recordar el usuario con el mail); los links de los mails abren `/verificar` y `/restablecer`. Esas pantallas y `/login` son las únicas que se abren sin sesión (`proxy.ts`).
+
+**Tests del front:** `npm test` corre Vitest (`*.test.ts` junto a cada archivo): formato, resumen, permisos, las llamadas de `api.ts` con `fetch` simulado y el hook `useStock`.
 
 Levantar también el backend para que el front pueda consumir la API.
 
@@ -195,21 +239,39 @@ Levantar también el backend para que el front pueda consumir la API.
 |-----------|-------------------------|-----|
 | `API_URL` | `http://localhost:8080` | Dirección del backend vista desde el servidor de Next (proxy y componentes de servidor). Cambiarla si el backend corre en otra máquina. |
 
-**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (hoy: `192.168.1.99`).
+**Abrir el front desde otro equipo** (desarrollo): usar `http://<ip-del-servidor>:3000`. En modo desarrollo Next.js bloquea hostnames desconocidos: agregar la IP a `allowedDevOrigins` en `frontend/next.config.ts` (no viene configurada ninguna).
 
 En Windows usar `mvnw.cmd` en lugar de `./mvnw`.
 
 ## Autenticación
 
-Toda la API exige estar logueado, salvo `POST /api/auth/login` y `POST /api/auth/logout`. El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
+Toda la API exige estar logueado, salvo `POST /api/auth/login`, `/api/auth/logout` y los de la cuenta por mail (`registro`, `verificar-mail`, `olvide-clave`, `olvide-usuario`, `restablecer-clave`). El login devuelve un JWT (HS256) en una cookie `pipo_token` con `HttpOnly` y `SameSite=Strict`: el JavaScript del front no la ve. Se vence a las 8 horas (`pipo.jwt.expiration`).
 
 | Endpoint | Descripción |
 |----------|-------------|
 | `POST /api/auth/login` | Recibe `{username, password}`, responde `{username, rol}` y crea la cookie. Tras 5 fallos seguidos de un usuario, bloquea ese usuario 15 minutos (429) |
+| `POST /api/auth/registro` | Pública. Recibe `{username, email, password}` (usuario de 3 a 50 caracteres con letras, números, `.`, `-` o `_`; mail con formato válido; contraseña de 8 a 72) y crea una cuenta **sin verificar** con rol USUARIO (201). Manda el mail de confirmación; si no se puede mandar, no queda nada guardado (503). Responde 409 si el usuario o el mail ya existen y 429 si hay demasiadas solicitudes o se pidió otro mail hace menos de 30 segundos |
+| `POST /api/auth/verificar-mail` | Pública. Recibe `{token}` (el código del link del mail, que dura 24 horas) y pasa la cuenta a **pendiente**: recién ahí le aparece la solicitud al administrador |
+| `POST /api/auth/olvide-clave` | Pública. Recibe `{email}` y, si hay una cuenta confirmada con ese mail, manda un link (dura 1 hora, un solo uso) para elegir otra contraseña. Responde siempre 202 |
+| `POST /api/auth/olvide-usuario` | Pública. Recibe `{email}` y manda el nombre de usuario. Responde siempre 202 |
+| `POST /api/auth/restablecer-clave` | Pública. Recibe `{token, password}` del link de recuperación y cambia la contraseña. Gasta el link y cualquier otro que hubiera |
 | `POST /api/auth/logout` | Borra la cookie |
-| `GET /api/auth/me` | Devuelve el usuario logueado |
+| `GET /api/auth/me` | Devuelve el usuario logueado, con el rol que tiene en la base ahora |
 
-Roles: `ADMIN`, `DUENIO`, `COCINA`. Por ahora todos pueden usar toda la API; las restricciones por rol se agregan con `@PreAuthorize`.
+**Roles y cuentas.** Hay dos roles: `ADMIN` (ve todo y además gestiona los usuarios) y `USUARIO` (productos y stock, sin la parte de usuarios). El alta tiene tres pasos: 1) la persona se registra desde el login con usuario, mail y contraseña y queda `SIN_VERIFICAR`; 2) confirma su mail con el link que le llega y pasa a `PENDIENTE`, que es lo que ve el administrador; 3) un administrador la acepta y le da un rol, y queda `ACTIVO`. Mientras no esté activa no puede entrar: el login responde 403 con el motivo (solo si la contraseña era correcta, para no confirmar que el usuario existe). El primer ADMIN se crea con el `.env`. Se entra siempre con usuario y contraseña; el mail sirve para confirmar y recuperar la cuenta.
+
+**Mails.** `PIPO_APP_URL` es la dirección que llevan los links y `SPRING_MAIL_HOST`/`PORT`/`USERNAME`/`PASSWORD` configuran el servidor SMTP (ver `.env.example`; con Gmail hace falta una "contraseña de aplicación"). Sin SMTP, en `dev` los mails salen por el log del backend con el link para copiar, y en otros perfiles el registro falla. Los links llevan un código al azar de un solo uso y en la base solo se guarda su hash (SHA-256). Un mismo mail recibe como máximo un mail cada 30 segundos (`PIPO_MAIL_ESPERA`, por ejemplo `60s` o `0s`), los pedidos de recuperación responden igual exista o no el mail y se envían en segundo plano (así no se averigua qué mails están registrados), y quien nunca confirmó el mail puede volver a registrarse (las cuentas sin confirmar vencidas se borran solas). Los usuarios que existían antes de pedir el mail (y el admin, si no define `PIPO_ADMIN_EMAIL`) no tienen mail y, por ahora, no pueden recuperar la cuenta por esta vía.
+
+**Administración de usuarios** (solo ADMIN: el resto recibe 403 en todo `/api/usuarios`):
+
+| Endpoint | Descripción |
+|----------|-------------|
+| `GET /api/usuarios` | Todos los usuarios, con su mail y su estado, en el orden en que se atienden: primero los `PENDIENTE` (confirmaron el mail, esperan al administrador), después los `SIN_VERIFICAR` (se les mandó el mail y no lo confirmaron; traen `venceEn`, cuándo vence su link) y al final los `ACTIVO` |
+| `POST /api/usuarios/{id}/aceptar` | Acepta una solicitud y le da el rol de `{rol}` |
+| `PUT /api/usuarios/{id}/rol` | Cambia el rol de un usuario activo. Nadie puede cambiarse el propio, así que siempre queda al menos un ADMIN |
+| `DELETE /api/usuarios/{id}` | Elimina un usuario, rechaza una solicitud o descarta un mail sin confirmar. Nadie puede eliminarse a sí mismo |
+
+El rol y el acceso se leen de la base en cada petición, no del token: si un administrador cambia el rol de alguien o lo elimina, vale al instante, aunque esa persona tenga una cookie de 8 horas sin vencer. En el front, la pestaña **Usuarios** (`/usuarios`) solo aparece para ADMIN y tiene tres listas: *Esperan tu aceptación* (para aceptar con un rol o rechazar), *Mails enviados sin confirmar* (con el mail y cuánto falta para que venza el link, y la opción de descartarlos) y *Usuarios validados* (para cambiar el rol o eliminar). El panel avisa cuántas solicitudes esperan. **Cuánto duran los links:** el de confirmar el mail, 24 horas; el de cambiar la contraseña, 1 hora; los dos se pueden usar una sola vez. Cuando vence el de confirmación, la cuenta sin confirmar se borra sola la próxima vez que alguien se registra, y esa persona puede volver a pedirla con el mismo usuario.
 
 Variables de entorno:
 
@@ -217,6 +279,9 @@ Variables de entorno:
 |----------|-----|
 | `PIPO_JWT_SECRET` | Clave de firma, mínimo 32 caracteres. Obligatoria fuera de `dev`; en `dev` se genera una al azar y las sesiones se pierden al reiniciar |
 | `PIPO_ADMIN_USER` / `PIPO_ADMIN_PASSWORD` | Primer usuario `ADMIN` (8 a 72 caracteres), se crea solo si no hay usuarios. En `dev`, si no se define la contraseña, se genera una y se muestra una vez en el log (`Usuario inicial creado`) |
+| `PIPO_ADMIN_EMAIL` | Mail del primer `ADMIN` (opcional), para que pueda recuperar la contraseña |
+| `PIPO_APP_URL` | Dirección del front que llevan los links de los mails (por defecto `http://localhost:3000`) |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `PIPO_MAIL_FROM` | Servidor SMTP y remitente de los mails (ver `.env.example`) |
 | `PIPO_CORS_ORIGINS` | Orígenes permitidos por CORS |
 
 En `prod` la cookie es `Secure` (solo viaja por HTTPS). En el perfil `test` la seguridad está abierta para no romper los tests existentes; quien escriba tests de seguridad debe quitar esa cadena (`SecurityConfig.filtrosAbiertos`).

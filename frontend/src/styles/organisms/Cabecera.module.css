@@ -21,6 +21,11 @@
   min-width: 0;
 }
 
+.enlaces {
+  flex: 1;
+  min-width: 0;
+}
+
 .derecha {
   display: flex;
   align-items: center;

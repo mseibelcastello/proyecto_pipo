@@ -1,0 +1,16 @@
+/* El menú desplegable se ve en pantallas chicas; los enlaces de la cabecera, desde 768px. */
+.soloGrande {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .soloChico {
+    display: none;
+  }
+
+  .soloGrande {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+}

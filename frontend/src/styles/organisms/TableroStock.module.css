@@ -1,0 +1,74 @@
+.aviso,
+.confirmacion {
+  margin-bottom: 16px;
+}
+
+.confirmacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--tomate);
+  border-radius: var(--radio);
+  background: var(--tomate-claro);
+  font-weight: 600;
+}
+
+/* Cuánto queda en total de cada tipo. */
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+/* Sin nada cargado: se invita a copiar el día anterior. */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 20px;
+  border: 1px dashed var(--corteza);
+  border-radius: var(--radio);
+  background: var(--corteza-claro);
+}
+
+.vacioTitulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.vacioTexto {
+  margin: 0 0 8px;
+  color: var(--corteza-hondo);
+}
+
+.grupo {
+  margin-top: 24px;
+}
+
+.titulo {
+  margin: 0 0 12px;
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Celular: dos tarjetas por fila; más ancho, tantas como entren. */
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .tarjetas {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}

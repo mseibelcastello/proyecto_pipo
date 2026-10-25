@@ -12,10 +12,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.proyecto.pipo.exception.CantidadInferiorAVendidoException;
 import com.proyecto.pipo.exception.CredencialesInvalidasException;
+import com.proyecto.pipo.exception.CuentaPendienteException;
+import com.proyecto.pipo.exception.DemasiadasSolicitudesException;
+import com.proyecto.pipo.exception.DemasiadosEnviosException;
+import com.proyecto.pipo.exception.EmailExistenteException;
+import com.proyecto.pipo.exception.MailSinVerificarException;
 import com.proyecto.pipo.exception.DemasiadosIntentosException;
+import com.proyecto.pipo.exception.OperacionNoPermitidaException;
 import com.proyecto.pipo.exception.ProductoNoEncontradoException;
 import com.proyecto.pipo.exception.SinStockPrevioException;
+import com.proyecto.pipo.exception.TokenInvalidoException;
 import com.proyecto.pipo.exception.StockInsuficienteException;
+import com.proyecto.pipo.exception.UsuarioExistenteException;
+import com.proyecto.pipo.exception.UsuarioNoEncontradoException;
+import com.proyecto.pipo.mail.CorreoNoDisponibleException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -79,6 +89,70 @@ public class ManejadorErrores {
 	@ResponseStatus(HttpStatus.NOT_FOUND)
 	public Map<String, String> sinStockPrevio(SinStockPrevioException ex) {
 		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(CuentaPendienteException.class)
+	@ResponseStatus(HttpStatus.FORBIDDEN)
+	public Map<String, String> cuentaPendiente(CuentaPendienteException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	// Va con la clave "username" para que el front lo muestre debajo de ese campo.
+	@ExceptionHandler(UsuarioExistenteException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public Map<String, String> usuarioExistente(UsuarioExistenteException ex) {
+		return Map.of("username", ex.getMessage());
+	}
+
+	@ExceptionHandler(DemasiadasSolicitudesException.class)
+	@ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+	public Map<String, String> demasiadasSolicitudes(DemasiadasSolicitudesException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(UsuarioNoEncontradoException.class)
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	public Map<String, String> usuarioNoEncontrado(UsuarioNoEncontradoException ex) {
+		log.warn("{}", ex.getMessage());
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(OperacionNoPermitidaException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public Map<String, String> operacionNoPermitida(OperacionNoPermitidaException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(MailSinVerificarException.class)
+	@ResponseStatus(HttpStatus.FORBIDDEN)
+	public Map<String, String> mailSinVerificar(MailSinVerificarException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(EmailExistenteException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	public Map<String, String> emailExistente(EmailExistenteException ex) {
+		return Map.of("email", ex.getMessage());
+	}
+
+	@ExceptionHandler(DemasiadosEnviosException.class)
+	@ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+	public Map<String, String> demasiadosEnvios(DemasiadosEnviosException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	@ExceptionHandler(TokenInvalidoException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	public Map<String, String> tokenInvalido(TokenInvalidoException ex) {
+		return Map.of("general", ex.getMessage());
+	}
+
+	// Sin servidor de mail (o el servidor lo rechazó): se avisa sin detalles técnicos.
+	@ExceptionHandler(CorreoNoDisponibleException.class)
+	@ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+	public Map<String, String> correoNoDisponible(CorreoNoDisponibleException ex) {
+		log.error("{}", ex.getMessage());
+		return Map.of("general", "No pudimos enviar el mail en este momento. Probá de nuevo en un rato");
 	}
 
 }

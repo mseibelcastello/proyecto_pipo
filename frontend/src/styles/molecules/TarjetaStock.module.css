@@ -1,0 +1,127 @@
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 132px;
+  padding: 14px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.tarjeta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgb(33 28 25 / 10%);
+}
+
+.tarjeta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 25%);
+}
+
+/* El producto que está abierto en el panel. */
+.activa {
+  border-color: var(--tomate);
+  box-shadow: 0 0 0 3px rgb(196 43 26 / 14%);
+}
+
+.nombre {
+  min-height: 2.6em; /* dos líneas: las tarjetas quedan parejas aunque un nombre sea largo */
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.cantidad {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.numero {
+  font-size: 2.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.de {
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+}
+
+.barra {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--linea);
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--albahaca);
+  transition: width 300ms ease;
+}
+
+.estado {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.vacio {
+  margin: auto 0;
+  color: var(--tinta-suave);
+}
+
+/* Estados */
+.bien .numero {
+  color: var(--albahaca);
+}
+
+.poco {
+  border-color: var(--corteza);
+  background: var(--corteza-claro);
+}
+
+.poco .relleno {
+  background: var(--corteza);
+}
+
+.poco .numero,
+.poco .estado {
+  color: var(--corteza-hondo);
+}
+
+.agotado {
+  border-color: var(--tomate);
+  background: var(--tomate-claro);
+}
+
+.agotado .numero,
+.agotado .estado {
+  color: var(--tomate-hondo);
+}
+
+.sinCargar {
+  border-style: dashed;
+  border-color: #cdc8bd;
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta,
+  .relleno {
+    transition: none;
+  }
+
+  .tarjeta:hover {
+    transform: none;
+  }
+}

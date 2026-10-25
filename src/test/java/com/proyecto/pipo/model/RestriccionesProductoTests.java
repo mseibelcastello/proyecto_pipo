@@ -82,9 +82,9 @@ class RestriccionesProductoTests {
 		String esquema = jdbc.queryForObject("select sql from sqlite_master where name = 'producto'", String.class);
 
 		assertThat(esquema)
-				.contains("nombre varchar(100) not null")
-				.contains("precio numeric(12,2) not null")
-				.contains("tipo varchar(255) not null");
+				.containsIgnoringCase("nombre varchar(100) not null")
+				.containsIgnoringCase("precio numeric(12,2) not null")
+				.containsIgnoringCase("tipo varchar(255) not null");
 	}
 
 }

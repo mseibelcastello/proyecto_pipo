@@ -5,6 +5,7 @@ export type StockItem = {
   productoId: number;
   nombre: string;
   tipo: TipoProducto;
+  fecha: string; // el día del stock según el backend, "2026-10-24"
   cantidadInicial: number; // lo cargado a la mañana
   cantidadDisponible: number; // lo que queda después de los pedidos
 };

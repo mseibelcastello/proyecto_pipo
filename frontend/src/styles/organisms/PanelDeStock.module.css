@@ -1,0 +1,26 @@
+.estado {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-weight: 600;
+}
+
+.resumen {
+  margin: 16px 0 0;
+  color: var(--tinta-suave);
+}
+
+.resumen strong {
+  color: var(--tinta);
+}
+
+.error {
+  margin-top: 16px;
+}
+
+/* Todos los botones del panel, del mismo tamaño y apilados. */
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}

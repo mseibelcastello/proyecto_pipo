@@ -1,11 +1,10 @@
 import type { NuevoProducto, Producto } from "@/types/producto";
 import type { CantidadStock, StockItem } from "@/types/stock";
-import type { Usuario } from "@/types/usuario";
+import type { Rol, Usuario, UsuarioAdmin } from "@/types/usuario";
 
-// En el navegador se usan rutas relativas (/api/...): Next las reenvía al backend (ver next.config.ts).
-// En el servidor de Next no hay "mismo origen", así que se necesita la URL completa del backend.
-const API_URL =
-  typeof window === "undefined" ? (process.env.API_URL ?? "http://localhost:8080") : "";
+// Llamadas a la API desde el navegador (alta, modificación, baja, stock, sesión). Usan rutas relativas
+// (/api/...): Next las reenvía al backend (ver next.config.ts). Las lecturas de las pantallas se hacen en
+// el servidor de Next (ver servidor.ts).
 
 // El backend responde 401 cuando no hay sesión o la cookie venció.
 export class ErrorNoAutenticado extends Error {
@@ -14,45 +13,28 @@ export class ErrorNoAutenticado extends Error {
   }
 }
 
-// Todas las llamadas a la API pasan por acá. El token va en una cookie HttpOnly que el navegador
-// manda solo (el JavaScript no la ve ni la guarda). Si el backend dice 401, la sesión no sirve:
-// se borra la cookie y se vuelve al login.
+// Todas las llamadas pasan por acá. El token va en una cookie HttpOnly que el navegador manda solo
+// (el JavaScript no la ve ni la guarda). Si el backend dice 401, la sesión no sirve: se borra la cookie
+// y se vuelve al login.
 async function fetchApi(url: string, init?: RequestInit): Promise<Response> {
   const respuesta = await fetch(url, init);
 
   if (respuesta.status === 401) {
-    if (typeof window !== "undefined") {
-      await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-      // Recarga completa a propósito: así no queda nada de la sesión anterior en la caché del router.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/login");
-    }
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    // Recarga completa a propósito: así no queda nada de la sesión anterior en la caché del router.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/login");
     throw new ErrorNoAutenticado();
   }
 
   return respuesta;
 }
 
-export type Ping = { status: string };
-
-// "cookie" solo hace falta desde el servidor de Next, que no tiene la cookie del navegador: hay que reenviarla.
-export async function getPing(cookie?: string): Promise<Ping> {
-  const respuesta = await fetchApi(`${API_URL}/api/ping`, cookie ? { headers: { cookie } } : undefined);
-
+// Devuelve el JSON de una respuesta correcta; cualquier otro estado es un error.
+async function comoJson<T>(respuesta: Response): Promise<T> {
   if (!respuesta.ok) {
     throw new Error(`El backend respondió ${respuesta.status}`);
   }
-
-  return respuesta.json();
-}
-
-export async function getProductos(): Promise<Producto[]> {
-  const respuesta = await fetchApi(`${API_URL}/api/productos`);
-
-  if (!respuesta.ok) {
-    throw new Error(`El backend respondió ${respuesta.status}`);
-  }
-
   return respuesta.json();
 }
 
@@ -79,68 +61,50 @@ async function leerErrores(respuesta: Response): Promise<Record<string, string>>
   return { general: "Los datos enviados no son válidos" };
 }
 
-// Envía un producto (alta o modificación) y traduce un 400 en ErrorValidacion.
-async function enviarProducto(url: string, method: "POST" | "PUT", datos: NuevoProducto): Promise<Producto> {
+// Envía un JSON a la API. Un 400 (y los estados extra que se indiquen) se traduce en ErrorValidacion.
+async function enviarJson<T>(
+  url: string,
+  method: "POST" | "PUT",
+  cuerpo: unknown,
+  estadosConMotivo: number[] = [400],
+): Promise<T> {
   const respuesta = await fetchApi(url, {
     method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(datos),
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   });
 
-  if (respuesta.status === 400) {
+  if (estadosConMotivo.includes(respuesta.status)) {
     throw new ErrorValidacion(await leerErrores(respuesta));
   }
-  if (!respuesta.ok) {
-    throw new Error(`El backend respondió ${respuesta.status}`);
-  }
-
-  return respuesta.json();
+  return comoJson<T>(respuesta);
 }
 
 export function crearProducto(datos: NuevoProducto): Promise<Producto> {
-  return enviarProducto(`${API_URL}/api/productos`, "POST", datos);
+  return enviarJson("/api/productos", "POST", datos);
 }
 
 export function actualizarProducto(id: number, datos: NuevoProducto): Promise<Producto> {
-  return enviarProducto(`${API_URL}/api/productos/${id}`, "PUT", datos);
+  return enviarJson(`/api/productos/${id}`, "PUT", datos);
 }
 
 export async function eliminarProducto(id: number): Promise<void> {
-  const respuesta = await fetchApi(`${API_URL}/api/productos/${id}`, { method: "DELETE" });
+  const respuesta = await fetchApi(`/api/productos/${id}`, { method: "DELETE" });
 
   if (!respuesta.ok) {
     throw new Error(`El backend respondió ${respuesta.status}`);
   }
 }
 
-// Pide o envía el stock de hoy. Un 400 o 404 trae el motivo del backend ({general: "..."}).
-async function pedirStock(url: string, init?: RequestInit): Promise<StockItem[]> {
-  const respuesta = await fetchApi(url, init);
-
-  if (respuesta.status === 400 || respuesta.status === 404) {
-    throw new ErrorValidacion(await leerErrores(respuesta));
-  }
-  if (!respuesta.ok) {
-    throw new Error(`El backend respondió ${respuesta.status}`);
-  }
-
-  return respuesta.json();
-}
-
-export function getStock(): Promise<StockItem[]> {
-  return pedirStock(`${API_URL}/api/stock`);
-}
+// Con el stock, un 400 o 404 trae el motivo del backend ({general: "..."}).
+const ESTADOS_STOCK_CON_MOTIVO = [400, 404];
 
 export function guardarStock(items: CantidadStock[]): Promise<StockItem[]> {
-  return pedirStock(`${API_URL}/api/stock`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items }),
-  });
+  return enviarJson("/api/stock", "PUT", { items }, ESTADOS_STOCK_CON_MOTIVO);
 }
 
 export function copiarStockDeAyer(): Promise<StockItem[]> {
-  return pedirStock(`${API_URL}/api/stock/copiar-ayer`, { method: "POST" });
+  return enviarJson("/api/stock/copiar-ayer", "POST", undefined, ESTADOS_STOCK_CON_MOTIVO);
 }
 
 // Error del login (usuario o contraseña incorrectos, demasiados intentos): el mensaje viene del backend.
@@ -148,7 +112,7 @@ export class ErrorLogin extends Error {}
 
 export async function login(username: string, password: string): Promise<Usuario> {
   // No usa fetchApi: acá un 401 significa "credenciales incorrectas", no "sesión vencida".
-  const respuesta = await fetch(`${API_URL}/api/auth/login`, {
+  const respuesta = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
@@ -158,25 +122,79 @@ export async function login(username: string, password: string): Promise<Usuario
     return respuesta.json();
   }
 
-  const errores = respuesta.status === 400 || respuesta.status === 401 || respuesta.status === 429
-    ? await leerErrores(respuesta)
-    : {};
+  const errores = [400, 401, 403, 429].includes(respuesta.status) ? await leerErrores(respuesta) : {};
   // En un 400 el mensaje es el de un campo (por ejemplo "El usuario es obligatorio").
   const mensaje = errores.general ?? Object.values(errores)[0] ?? "No se pudo iniciar sesión. Probá de nuevo.";
   throw new ErrorLogin(mensaje);
 }
 
-export async function logout(): Promise<void> {
-  await fetch(`${API_URL}/api/auth/logout`, { method: "POST" });
-}
+// Manda un POST de la pantalla de cuenta (sin sesión) cuya respuesta no trae cuerpo. Un 400, 409, 429 o 503 trae el
+// motivo en {campo: mensaje}.
+async function enviarCuenta(url: string, cuerpo: unknown): Promise<Response> {
+  const respuesta = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
 
-// Quién está logueado: el front no puede leer la cookie, así que se lo pregunta al backend.
-export async function getYo(): Promise<Usuario> {
-  const respuesta = await fetchApi(`${API_URL}/api/auth/me`);
-
+  if ([400, 409, 429, 503].includes(respuesta.status)) {
+    throw new ErrorValidacion(await leerErrores(respuesta));
+  }
   if (!respuesta.ok) {
     throw new Error(`El backend respondió ${respuesta.status}`);
   }
+  return respuesta;
+}
 
+// Pide una cuenta nueva. No inicia sesión: primero hay que confirmar el mail (le llega un link) y después un
+// administrador tiene que aceptarla. Un 409 trae "username" o "email" según cuál ya está en uso.
+export async function registrar(username: string, email: string, password: string): Promise<Usuario> {
+  const respuesta = await enviarCuenta("/api/auth/registro", { username, email, password });
   return respuesta.json();
+}
+
+// El link del mail de confirmación: la cuenta pasa a esperar la respuesta del administrador.
+export async function verificarMail(token: string): Promise<void> {
+  await enviarCuenta("/api/auth/verificar-mail", { token });
+}
+
+// Los dos pedidos de recuperación responden lo mismo exista o no el mail: no se sabe si había una cuenta.
+export async function olvideLaClave(email: string): Promise<void> {
+  await enviarCuenta("/api/auth/olvide-clave", { email });
+}
+
+export async function olvideElUsuario(email: string): Promise<void> {
+  await enviarCuenta("/api/auth/olvide-usuario", { email });
+}
+
+// El link del mail de recuperación: elige la contraseña nueva. Vale una sola vez.
+export async function restablecerClave(token: string, password: string): Promise<void> {
+  await enviarCuenta("/api/auth/restablecer-clave", { token, password });
+}
+
+// Administración de usuarios (solo ADMIN). Un 400, 404 o 409 trae el motivo, por ejemplo "No podés eliminar tu propio usuario".
+const ESTADOS_USUARIOS_CON_MOTIVO = [400, 404, 409];
+
+export function aceptarUsuario(id: number, rol: Rol): Promise<UsuarioAdmin> {
+  return enviarJson(`/api/usuarios/${id}/aceptar`, "POST", { rol }, ESTADOS_USUARIOS_CON_MOTIVO);
+}
+
+export function cambiarRolUsuario(id: number, rol: Rol): Promise<UsuarioAdmin> {
+  return enviarJson(`/api/usuarios/${id}/rol`, "PUT", { rol }, ESTADOS_USUARIOS_CON_MOTIVO);
+}
+
+// Elimina un usuario o rechaza una solicitud pendiente.
+export async function eliminarUsuario(id: number): Promise<void> {
+  const respuesta = await fetchApi(`/api/usuarios/${id}`, { method: "DELETE" });
+
+  if (ESTADOS_USUARIOS_CON_MOTIVO.includes(respuesta.status)) {
+    throw new ErrorValidacion(await leerErrores(respuesta));
+  }
+  if (!respuesta.ok) {
+    throw new Error(`El backend respondió ${respuesta.status}`);
+  }
+}
+
+export async function logout(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST" });
 }

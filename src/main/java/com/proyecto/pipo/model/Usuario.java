@@ -33,8 +33,21 @@ public class Usuario {
 	@Column(nullable = false, length = 100)
 	private String passwordHash;
 
+	// En minúsculas. Es opcional solo para los usuarios que ya existían antes de pedir el mail.
+	@Column(unique = true, length = 254)
+	private String email;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private Rol rol;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private EstadoUsuario estado;
+
+	// Un usuario sin mail (el admin inicial si no se configura uno, o los de antes de pedirlo).
+	public Usuario(Long id, String username, String passwordHash, Rol rol, EstadoUsuario estado) {
+		this(id, username, passwordHash, null, rol, estado);
+	}
 
 }

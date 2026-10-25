@@ -1,0 +1,77 @@
+.pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.marca {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--linea);
+  border-radius: 50%;
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 3px;
+}
+
+.titulo {
+  color: var(--tinta-suave);
+}
+
+.detalle {
+  color: var(--tinta-suave);
+  font-size: 0.9375rem;
+}
+
+/* Hecho: verde con tilde. */
+.hecho .marca {
+  border-color: var(--albahaca);
+  background: var(--albahaca);
+  color: var(--papel);
+}
+
+.hecho .titulo {
+  color: var(--albahaca);
+}
+
+/* El paso en el que está la persona: resaltado. */
+.actual .marca {
+  border-color: var(--tomate);
+  background: var(--tomate-claro);
+  color: var(--tomate-hondo);
+}
+
+.actual .titulo {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+/* Solo para lectores de pantalla. */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

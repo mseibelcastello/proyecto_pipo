@@ -1,4 +1,6 @@
-import OpcionesProductos from "@/components/organisms/OpcionesProductos";
+import { Suspense } from "react";
+import TarjetaCargando from "@/components/molecules/TarjetaCargando";
+import ProductosPantalla from "@/components/organisms/ProductosPantalla";
 import PlantillaPanel from "@/components/templates/PlantillaPanel";
 
 export const metadata = {
@@ -8,7 +10,9 @@ export const metadata = {
 export default function Productos() {
   return (
     <PlantillaPanel>
-      <OpcionesProductos />
+      <Suspense fallback={<TarjetaCargando titulo="Productos" descripcion="Cargando los productos" />}>
+        <ProductosPantalla />
+      </Suspense>
     </PlantillaPanel>
   );
 }

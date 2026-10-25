@@ -1,9 +1,8 @@
 package com.proyecto.pipo.model;
 
-// Por ahora todos los roles pueden usar toda la API (basta con estar logueado).
-// Las restricciones por rol se agregan después con @PreAuthorize("hasRole('ADMIN')").
+// ADMIN ve todo y además gestiona a los usuarios (aprobar solicitudes, cambiar roles, eliminar).
+// USUARIO usa todo lo demás: productos y stock.
 public enum Rol {
 	ADMIN,
-	DUENIO,
-	COCINA
+	USUARIO
 }

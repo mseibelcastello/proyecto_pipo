@@ -103,7 +103,7 @@ public class StockService {
 		stockRepository.findByFecha(fecha).forEach(s -> stocks.put(s.getProducto().getId(), s));
 
 		return productoRepository.findAll().stream()
-				.map(producto -> StockResponse.de(producto, stocks.get(producto.getId())))
+				.map(producto -> StockResponse.de(producto, stocks.get(producto.getId()), fecha))
 				.toList();
 	}
 

@@ -79,6 +79,7 @@ class StockControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].cantidadInicial").value(20))
 				.andExpect(jsonPath("$[0].cantidadDisponible").value(20))
+				.andExpect(jsonPath("$[0].fecha").value(LocalDate.now().toString()))
 				.andExpect(jsonPath("$[1].cantidadInicial").value(0));
 
 		mockMvc.perform(get("/api/stock"))

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import Aviso from "@/components/atoms/Aviso";
 import Boton from "@/components/atoms/Boton";
@@ -70,6 +71,15 @@ export default function CuadroLogin() {
             {enviando ? "Entrando..." : "Entrar"}
           </Boton>
         </form>
+
+        <p className={styles.olvido}>
+          <Link href="/recuperar">¿Olvidaste tu usuario o tu contraseña?</Link>
+        </p>
+
+        <p className={styles.pregunta}>¿Todavía no tenés cuenta?</p>
+        <Boton href="/registro" variante="secundario" bloque>
+          Crear cuenta
+        </Boton>
       </div>
     </section>
   );

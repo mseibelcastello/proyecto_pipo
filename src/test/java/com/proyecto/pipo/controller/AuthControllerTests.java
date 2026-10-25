@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.proyecto.pipo.model.EstadoUsuario;
 import com.proyecto.pipo.model.Rol;
 import com.proyecto.pipo.model.Usuario;
 import com.proyecto.pipo.repository.UsuarioRepository;
@@ -70,11 +71,11 @@ class AuthControllerTests {
 	// fallan logins usan usuarios distintos, así uno no bloquea a otro.
 	@BeforeEach
 	void crearUsuarios() {
-		crearUsuario("ana", Rol.COCINA);
+		crearUsuario("ana", Rol.USUARIO);
 	}
 
 	private void crearUsuario(String username, Rol rol) {
-		repository.save(new Usuario(null, username, passwordEncoder.encode(CLAVE), rol));
+		repository.save(new Usuario(null, username, passwordEncoder.encode(CLAVE), rol, EstadoUsuario.ACTIVO));
 	}
 
 	private MvcResult login(String username, String password) throws Exception {
@@ -99,7 +100,7 @@ class AuthControllerTests {
 				.content("{\"username\":\"ana\",\"password\":\"" + CLAVE + "\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.username").value("ana"))
-				.andExpect(jsonPath("$.rol").value("COCINA"))
+				.andExpect(jsonPath("$.rol").value("USUARIO"))
 				.andExpect(cookie().exists(COOKIE))
 				.andExpect(cookie().httpOnly(COOKIE, true))
 				.andExpect(cookie().path(COOKIE, "/"))
@@ -112,7 +113,7 @@ class AuthControllerTests {
 		String cuerpo = login("ana", CLAVE).getResponse().getContentAsString();
 
 		assertThat(cuerpo).doesNotContain("password").doesNotContain("Hash").doesNotContain(CLAVE);
-		assertThat(cuerpo).isEqualTo("{\"username\":\"ana\",\"rol\":\"COCINA\"}");
+		assertThat(cuerpo).isEqualTo("{\"username\":\"ana\",\"rol\":\"USUARIO\"}");
 	}
 
 	@Test
@@ -204,7 +205,7 @@ class AuthControllerTests {
 
 	@Test
 	void unLoginCorrectoReiniciaElContadorDeFallos() throws Exception {
-		crearUsuario("reinicia", Rol.DUENIO);
+		crearUsuario("reinicia", Rol.USUARIO);
 
 		for (int i = 0; i < 4; i++) {
 			login("reinicia", "incorrecta-123");
@@ -226,7 +227,7 @@ class AuthControllerTests {
 		mockMvc.perform(get("/api/auth/me").cookie(sesion))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.username").value("ana"))
-				.andExpect(jsonPath("$.rol").value("COCINA"));
+				.andExpect(jsonPath("$.rol").value("USUARIO"));
 	}
 
 	@Test
@@ -258,7 +259,7 @@ class AuthControllerTests {
 
 	@Test
 	void rechazaUnTokenVencido() throws Exception {
-		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "COCINA");
+		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "USUARIO");
 
 		mockMvc.perform(get("/api/productos").cookie(new Cookie(COOKIE, vencido)))
 				.andExpect(status().isUnauthorized());
@@ -299,7 +300,7 @@ class AuthControllerTests {
 
 	@Test
 	void elLogoutFuncionaTambienConUnTokenVencido() throws Exception {
-		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "COCINA");
+		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "USUARIO");
 
 		mockMvc.perform(post("/api/auth/logout").cookie(new Cookie(COOKIE, vencido)))
 				.andExpect(status().isNoContent())
@@ -310,7 +311,7 @@ class AuthControllerTests {
 	void elLoginFuncionaAunqueElNavegadorTengaUnaCookieVencida() throws Exception {
 		// Caso real: la sesión venció (o el backend se reinició con otra clave) y la cookie vieja sigue en
 		// el navegador. Con la pantalla de login abierta, entrar tiene que funcionar igual.
-		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "COCINA");
+		String vencido = TokensDePrueba.vencido(SECRETO, "ana", "USUARIO");
 
 		mockMvc.perform(post("/api/auth/login")
 				.cookie(new Cookie(COOKIE, vencido))
@@ -323,7 +324,7 @@ class AuthControllerTests {
 	@Test
 	void elLoginFuncionaAunqueLaCookieVengaDeUnaClaveAnterior() throws Exception {
 		Instant ahora = Instant.now();
-		String deOtraClave = TokensDePrueba.firmar(OTRO_SECRETO, "pipo", "ana", "COCINA", ahora,
+		String deOtraClave = TokensDePrueba.firmar(OTRO_SECRETO, "pipo", "ana", "USUARIO", ahora,
 				ahora.plusSeconds(3600));
 
 		mockMvc.perform(post("/api/auth/login")

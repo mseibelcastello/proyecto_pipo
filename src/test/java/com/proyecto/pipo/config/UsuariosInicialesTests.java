@@ -27,10 +27,12 @@ class UsuariosInicialesTests {
 	private final UsuarioRepository repository = mock(UsuarioRepository.class);
 	private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
+	private String email = "";
+
 	private CommandLineRunner runner(String username, String password, String... perfiles) {
 		MockEnvironment entorno = new MockEnvironment();
 		entorno.setActiveProfiles(perfiles);
-		return new UsuariosIniciales().crearAdminInicial(repository, encoder, entorno, username, password);
+		return new UsuariosIniciales().crearAdminInicial(repository, encoder, entorno, username, password, email);
 	}
 
 	private Usuario usuarioGuardado() {
@@ -139,6 +141,25 @@ class UsuariosInicialesTests {
 		runner("admin", "a".repeat(largo), "prod").run();
 
 		assertThat(usuarioGuardado().getUsername()).isEqualTo("admin");
+	}
+
+	@Test
+	void guardaElMailDelAdminEnMinusculas() throws Exception {
+		when(repository.count()).thenReturn(0L);
+		email = "  Admin@Ejemplo.COM ";
+
+		runner("admin", "clave-larga-123", "prod").run();
+
+		assertThat(usuarioGuardado().getEmail()).isEqualTo("admin@ejemplo.com");
+	}
+
+	@Test
+	void sinMailConfiguradoElAdminQuedaSinMail() throws Exception {
+		when(repository.count()).thenReturn(0L);
+
+		runner("admin", "clave-larga-123", "prod").run();
+
+		assertThat(usuarioGuardado().getEmail()).isNull();
 	}
 
 }
