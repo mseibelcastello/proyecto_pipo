@@ -1,0 +1,62 @@
+# Versiones con número. Al subir una etiqueta de git (git tag v1.2.0 && git push origin v1.2.0), le pone ese
+# número (1.2.0) a las imágenes que el CI ya armó para ese commit en main. No recompila nada: la 1.2.0 es
+# exactamente la imagen que pasó los tests. También crea el release en GitHub con las notas generadas.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: El commit tiene que estar en main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} apunta a un commit que no está en main. Las imágenes solo se arman desde main: mergeá primero y etiquetá ese commit."
+            exit 1
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Ponerle el número a las imágenes
+        env:
+          REPO: ${{ github.repository }}
+          ETIQUETA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${ETIQUETA#v}"
+          corto="${GITHUB_SHA::7}"
+          for nombre in backend frontend; do
+            origen="ghcr.io/${REPO}-${nombre}:sha-${corto}"
+            # El CI de main puede estar todavía armando las imágenes: se espera hasta 15 minutos.
+            for intento in $(seq 1 45); do
+              if docker buildx imagetools inspect "$origen" >/dev/null 2>&1; then
+                break
+              fi
+              if [ "$intento" -eq 45 ]; then
+                echo "::error::No existe $origen. Revisá que el CI de main haya terminado bien para ese commit."
+                exit 1
+              fi
+              echo "Esperando a que el CI arme $origen ($intento/45)..."
+              sleep 20
+            done
+            docker buildx imagetools create --tag "ghcr.io/${REPO}-${nombre}:${version}" "$origen"
+            echo "Listo: ghcr.io/${REPO}-${nombre}:${version}"
+          done
+      - name: Crear el release en GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
