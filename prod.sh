@@ -60,6 +60,13 @@ id_de() { docker image inspect -f "{{.Id}}" "$1" 2>/dev/null || echo "-"; }
 git_dueno() { sudo -u "$USUARIO" git "$@"; }          # git con el dueño del repo, no como root
 guardar_version() { echo "$TAG" > "$ESTADO"; chown "$USUARIO": "$ESTADO" 2>/dev/null || true; }
 
+# Imagen (con su etiqueta) con la que se creó el contenedor en ejecución de un servicio; vacío si no está corriendo.
+imagen_pedida_de() {
+  local cid; cid="$(docker compose ps -q --status running "$1" 2>/dev/null | head -1)"
+  [ -n "$cid" ] || return 0
+  docker inspect -f '{{.Config.Image}}' "$cid" 2>/dev/null || true
+}
+
 # Commit del que salió la imagen del backend que está corriendo (lo deja el CI como etiqueta de la imagen).
 commit_corriendo() {
   local cid; cid="$(docker compose ps -q --status running backend 2>/dev/null | head -1)"
@@ -148,7 +155,10 @@ actualizar() {
 
   local ant_b ant_f; ant_b="$(id_de "$IMG_B")"; ant_f="$(id_de "$IMG_F")"
   docker compose pull || { echo "No pude bajar las imágenes de la versión $TAG (¿existe? ¿venció el login a ghcr.io? ver docker login)."; exit 1; }
-  if [ "$ant_b" = "$(id_de "$IMG_B")" ] && [ "$ant_f" = "$(id_de "$IMG_F")" ] && [ -n "$(docker compose ps -q --status running)" ]; then
+  # "Ya está" solo si lo que corre salió de esa misma etiqueta (si no, después de volver atrás a un sha-<commit>
+  # un update a latest diría que no hay nada que hacer) y la imagen no cambió al bajarla.
+  if [ "$ant_b" = "$(id_de "$IMG_B")" ] && [ "$ant_f" = "$(id_de "$IMG_F")" ] \
+     && [ "$(imagen_pedida_de backend)" = "$IMG_B" ] && [ "$(imagen_pedida_de frontend)" = "$IMG_F" ]; then
     echo "Ya está corriendo la versión $TAG. No hay nada que reiniciar."
     guardar_version
     docker compose ps --format "table {{.Service}}\t{{.Status}}"
